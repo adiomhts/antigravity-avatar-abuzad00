@@ -1018,6 +1018,21 @@ class AvatarDaemon:
                 return {"ok": bool(ok and ok[0])}
             return {"ok": False, "error": f"Unknown desktop_control action: {sub}"}
 
+        if op == "screenshot":
+            out = Path("/tmp/ag_avatar_mcp_shot.png")
+            ok = self._dbus_call("TakeScreenshot", "(s)", (str(out),))
+            if ok and ok[0] and out.exists():
+                raw_state = self._dbus_call("GetDesktopState")
+                st = json.loads(raw_state[0]) if raw_state and raw_state[0] else self._desktop_state
+                return {
+                    "ok": True,
+                    "path": str(out),
+                    "stage_width": st.get("stage_width"),
+                    "stage_height": st.get("stage_height"),
+                    "monitors": st.get("monitors", []),
+                }
+            return {"ok": False, "error": "Failed to capture screenshot via Shell.Screenshot"}
+
         if op == "state":
             raw_state = self._dbus_call("GetDesktopState")
             st = json.loads(raw_state[0]) if raw_state and raw_state[0] else self._desktop_state

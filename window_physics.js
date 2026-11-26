@@ -384,8 +384,16 @@ export class WindowPhysics {
     }
 
     getDesktopState() {
-        const monitor = Main.layoutManager.primaryMonitor;
+        const primary = Main.layoutManager.primaryMonitor;
         const wm = global.workspace_manager;
+        const monitors = (Main.layoutManager.monitors || []).map((m, idx) => ({
+            index: idx,
+            x: m.x,
+            y: m.y,
+            width: m.width,
+            height: m.height,
+            primary: m === primary,
+        }));
         return {
             visible: this._avatar.isVisible(),
             peeking: this._avatar.isPeeking(),
@@ -395,8 +403,11 @@ export class WindowPhysics {
             active_window_class: this._activeWindowClass,
             workspace_index: wm ? wm.get_active_workspace_index() + 1 : 1,
             workspace_count: wm ? wm.get_n_workspaces() : 1,
-            screen_width: monitor ? monitor.width : 1920,
-            screen_height: monitor ? monitor.height : 1080,
+            screen_width: primary ? primary.width : 1920,
+            screen_height: primary ? primary.height : 1080,
+            stage_width: global.stage?.width || (primary ? primary.width : 1920),
+            stage_height: global.stage?.height || (primary ? primary.height : 1080),
+            monitors,
             center: this._avatar.getCenter(),
         };
     }

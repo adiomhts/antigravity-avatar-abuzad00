@@ -12,6 +12,33 @@ function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
 }
 
+function getMonitorAt(x, y) {
+    const monitors = Main.layoutManager.monitors || [];
+    for (const m of monitors) {
+        if (x >= m.x && x < m.x + m.width && y >= m.y && y < m.y + m.height)
+            return m;
+    }
+    return Main.layoutManager.primaryMonitor;
+}
+
+function getTotalBounds() {
+    const monitors = Main.layoutManager.monitors || [];
+    if (monitors.length === 0) {
+        const pm = Main.layoutManager.primaryMonitor;
+        return pm
+            ? { minX: pm.x, minY: pm.y, maxX: pm.x + pm.width, maxY: pm.y + pm.height }
+            : { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+    }
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const m of monitors) {
+        minX = Math.min(minX, m.x);
+        minY = Math.min(minY, m.y);
+        maxX = Math.max(maxX, m.x + m.width);
+        maxY = Math.max(maxY, m.y + m.height);
+    }
+    return { minX, minY, maxX, maxY };
+}
+
 export class AvatarActor {
     constructor(settings, callbacks) {
         this._settings = settings;
@@ -485,7 +512,8 @@ export class AvatarActor {
     }
 
     peekEdge(side = 'right') {
-        const monitor = Main.layoutManager.primaryMonitor;
+        const center = this.getCenter();
+        const monitor = getMonitorAt(center.x, center.y);
         if (!monitor)
             return;
         if (!this._visible)
@@ -500,12 +528,10 @@ export class AvatarActor {
     }
 
     moveTo(x, y) {
-        const monitor = Main.layoutManager.primaryMonitor;
+        const bounds = getTotalBounds();
         const box = this._size + PADDING * 2;
-        if (monitor) {
-            x = clamp(x - box / 2, monitor.x - 10, monitor.x + monitor.width - box + 10);
-            y = clamp(y - box / 2, monitor.y + 30, monitor.y + monitor.height - box + 10);
-        }
+        x = clamp(x - box / 2, bounds.minX - 10, bounds.maxX - box + 10);
+        y = clamp(y - box / 2, bounds.minY + 30, bounds.maxY - box + 10);
         if (!this._visible)
             this.show(x, y);
         this._peeking = false;
@@ -514,7 +540,7 @@ export class AvatarActor {
     }
 
     pointAt(targetX, targetY, durationMs = 6000) {
-        const monitor = Main.layoutManager.primaryMonitor;
+        const monitor = getMonitorAt(targetX, targetY);
         const box = this._size + PADDING * 2;
         let destX = targetX + 75;
         let destY = targetY - 65;

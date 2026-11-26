@@ -238,7 +238,15 @@ export class BubbleUI {
     }
 
     _positionWidget(wrapper, innerBox, _glass, above = true) {
-        const monitor = Main.layoutManager.primaryMonitor;
+        const monitors = Main.layoutManager.monitors || [];
+        let monitor = Main.layoutManager.primaryMonitor;
+        for (const m of monitors) {
+            if (this._anchor.x >= m.x && this._anchor.x < m.x + m.width &&
+                this._anchor.y >= m.y && this._anchor.y < m.y + m.height) {
+                monitor = m;
+                break;
+            }
+        }
         if (!monitor)
             return;
 
