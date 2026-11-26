@@ -26,6 +26,7 @@ export class AvatarActor {
         this._targetY = 120;
         this._visible = false;
         this._peeking = false;
+        this._inputPassThrough = false;
         this._dragging = false;
         this._dragMoved = false;
         this._dragOffsetX = 0;
@@ -116,7 +117,7 @@ export class AvatarActor {
     _attachChrome() {
         const trackFullscreen = !this._settings.get_boolean('show-in-fullscreen');
         Main.layoutManager.addTopChrome(this.actor, {
-            affectsInputRegion: true,
+            affectsInputRegion: !this._inputPassThrough,
             trackFullscreen,
         });
         Main.layoutManager.addTopChrome(this._arrowActor, {
@@ -124,6 +125,15 @@ export class AvatarActor {
             trackFullscreen,
         });
         this._syncLiquidMetal();
+    }
+
+    setInputPassThrough(passThrough) {
+        const next = Boolean(passThrough);
+        if (this._inputPassThrough === next)
+            return;
+        this._inputPassThrough = next;
+        this.actor.reactive = !next;
+        this.reattachChrome();
     }
 
     _syncLiquidMetal() {
@@ -263,31 +273,11 @@ export class AvatarActor {
             return Clutter.EVENT_PROPAGATE;
         });
 
+        // Remove misleading shell-only DnD highlight on Wayland TopChrome; external files use Dropzone (RMB -> 📥 Файл)
         this.actor.connect('leave-event', () => {
             this.actor.remove_style_class_name('ag-drop-highlight');
             return Clutter.EVENT_PROPAGATE;
         });
-
-        this.actor._delegate = {
-            handleDragOver: () => {
-                if (Main.overview.visible)
-                    return 0;
-                this.actor.add_style_class_name('ag-drop-highlight');
-                return 2;
-            },
-            handleDragLeave: () => {
-                this.actor.remove_style_class_name('ag-drop-highlight');
-            },
-            acceptDrop: (source) => {
-                this.actor.remove_style_class_name('ag-drop-highlight');
-                if (Main.overview.visible)
-                    return false;
-                const payload = source?._delegate?.getText?.() || source?.label_actor?.text || '';
-                if (payload)
-                    this._cb.onDropPayload?.(payload);
-                return Boolean(payload);
-            },
-        };
     }
 
     _scheduleBlink() {

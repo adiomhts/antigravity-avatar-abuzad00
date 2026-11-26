@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Lightweight GTK4 Wayland Drag-and-Drop receiver window for Antigravity Avatar."""
+"""Lightweight GTK4 Wayland Drag-and-Drop receiver window (manual fallback via RMB -> 📥 Файл)."""
 
 import json
 import os
 from pathlib import Path
 import socket
 import sys
+import tempfile
+import time
 
 import gi
 
@@ -53,25 +55,53 @@ class DropApp(Gtk.Application):
         sub.add_css_class("dim-label")
         box.append(sub)
 
-        # Accept both Gdk.FileList (Nautilus) and plain text / URLs (Browser)
-        drop_files = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        drop_files.connect("drop", self._on_drop_files, win)
-        box.add_controller(drop_files)
-
+        # In GTK4, last added controller has highest priority: str -> Gio.File -> Gdk.Texture -> Gdk.FileList
         drop_text = Gtk.DropTarget.new(str, Gdk.DragAction.COPY)
         drop_text.connect("drop", self._on_drop_text, win)
         box.add_controller(drop_text)
+
+        drop_file = Gtk.DropTarget.new(Gio.File, Gdk.DragAction.COPY)
+        drop_file.connect("drop", self._on_drop_single_file, win)
+        box.add_controller(drop_file)
+
+        drop_tex = Gtk.DropTarget.new(Gdk.Texture, Gdk.DragAction.COPY)
+        drop_tex.connect("drop", self._on_drop_texture, win)
+        box.add_controller(drop_tex)
+
+        drop_files = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        drop_files.connect("drop", self._on_drop_files, win)
+        box.add_controller(drop_files)
 
         win.set_child(box)
         win.present()
 
     def _on_drop_files(self, _target, value, _x, _y, win):
         files = value.get_files() if hasattr(value, "get_files") else []
-        paths = [f.get_path() for f in files if f.get_path()]
+        paths = [f.get_path() for f in files if f and f.get_path()]
         if paths:
             send_drop({"op": "drop_payload", "paths": paths})
             win.close()
             return True
+        return False
+
+    def _on_drop_single_file(self, _target, value, _x, _y, win):
+        path = value.get_path() if value and hasattr(value, "get_path") else None
+        if path:
+            send_drop({"op": "drop_payload", "paths": [path]})
+            win.close()
+            return True
+        return False
+
+    def _on_drop_texture(self, _target, texture, _x, _y, win):
+        try:
+            out = Path(tempfile.gettempdir()) / f"ag_avatar_drop_{int(time.time() * 1000)}.png"
+            texture.save_to_png(str(out))
+            if out.exists() and out.stat().st_size > 100:
+                send_drop({"op": "drop_payload", "paths": [str(out)], "temp_file": True})
+                win.close()
+                return True
+        except Exception:
+            pass
         return False
 
     def _on_drop_text(self, _target, value, _x, _y, win):

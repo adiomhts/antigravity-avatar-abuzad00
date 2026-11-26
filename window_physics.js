@@ -40,6 +40,8 @@ export class WindowPhysics {
                 try {
                     const title = win.get_title?.() || '';
                     const cls = win.get_wm_class?.() || '';
+                    if (title === '__ag_avatar_drop__' || cls.toLowerCase().includes('dropcatcher'))
+                        return GLib.SOURCE_REMOVE;
                     if (title || cls)
                         this._cb.onWindowOpened?.({ title, wm_class: cls });
                 } catch (_e) {
@@ -87,6 +89,10 @@ export class WindowPhysics {
 
     perchOnWindow(win) {
         if (!win || win.is_fullscreen?.())
+            return false;
+        const title = win.get_title?.() || '';
+        const cls = (win.get_wm_class?.() || '').toLowerCase();
+        if (title === '__ag_avatar_drop__' || cls.includes('dropcatcher'))
             return false;
         const rect = win.get_frame_rect?.();
         if (!rect || rect.width < 180 || rect.height < 120)
@@ -236,10 +242,11 @@ export class WindowPhysics {
             const w = actor.meta_window;
             if (!w || w.get_window_type?.() !== Meta.WindowType.NORMAL)
                 continue;
-            wins.push({
-                title: w.get_title?.() || '',
-                wm_class: w.get_wm_class?.() || '',
-            });
+            const title = w.get_title?.() || '';
+            const cls = w.get_wm_class?.() || '';
+            if (title === '__ag_avatar_drop__' || cls.toLowerCase().includes('dropcatcher'))
+                continue;
+            wins.push({ title, wm_class: cls });
         }
         return wins;
     }

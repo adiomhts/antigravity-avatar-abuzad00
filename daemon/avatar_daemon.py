@@ -205,9 +205,19 @@ class AvatarDaemon:
         self._active_tool_started_ts: float = 0.0
         self._wait_meme_sent: bool = False
         self._game_mode: bool = False
+        self._busy_bubble_until: float = 0.0
+        self._drop_catcher_proc: Optional[subprocess.Popen] = None
 
     # ---- D-Bus helpers ----
     def _dbus_call(self, method: str, sig: Optional[str] = None, args: tuple = ()) -> Any:
+        if method == "Say" and len(args) >= 3:
+            try:
+                dur_s = max(2.0, float(args[2]) / 1000.0)
+                self._busy_bubble_until = max(self._busy_bubble_until, time.time() + dur_s)
+            except Exception:
+                pass
+        elif method == "AskPermission" and len(args) >= 4:
+            self._busy_bubble_until = max(self._busy_bubble_until, time.time() + float(args[3]))
         if not self._bus:
             return None
         try:
@@ -275,6 +285,31 @@ class AvatarDaemon:
                 gemini_tts_model=cfg.get("gemini_tts_model", "gemini-3.8-flash-lite-tts"),
                 gemini_tts_voice=cfg.get("gemini_tts_voice", "Puck"),
             )
+
+    def _send_drop_catcher_cmd(self, cmd: str) -> None:
+        catcher = SCRIPT_DIR / "drop_catcher.py"
+        if not catcher.exists():
+            return
+        if self._drop_catcher_proc is None or self._drop_catcher_proc.poll() is not None:
+            if cmd.startswith("HIDE") or cmd.startswith("QUIT"):
+                return
+            try:
+                self._drop_catcher_proc = subprocess.Popen(
+                    ["/usr/bin/python3", str(catcher)],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                )
+            except Exception:
+                self._drop_catcher_proc = None
+                return
+        try:
+            if self._drop_catcher_proc and self._drop_catcher_proc.stdin:
+                self._drop_catcher_proc.stdin.write(cmd + "\n")
+                self._drop_catcher_proc.stdin.flush()
+        except Exception:
+            self._drop_catcher_proc = None
 
     def _play_song(self, query: str, pref: str = "spotify") -> str:
         return play_song_smart(query, pref=pref)
@@ -642,9 +677,15 @@ class AvatarDaemon:
         cwd = last_agy.get("workspace_path") if (last_agy and last_agy.get("workspace_path") and Path(last_agy["workspace_path"]).exists()) else str(Path.home())
 
         def run_agy():
+            agy_prompt = (
+                "[Системная инструкция: ты выполняешь поручение от десктопного аватара Antigravity. "
+                "Отвечай строго на русском языке, максимально кратко (1-2 предложения без markdown), сразу по сути. "
+                "Если указан путь к файлу — открой/прочитай его и кратко опиши содержимое или сделай что просят.]\n"
+                f"Задача: {task}"
+            )
             try:
                 proc = subprocess.run(
-                    ["agy", "-p", task, "--effort", "low", "--output-format", "text"],
+                    ["agy", "-p", agy_prompt, "--effort", "low", "--output-format", "text"],
                     cwd=cwd,
                     capture_output=True,
                     text=True,
@@ -658,11 +699,13 @@ class AvatarDaemon:
         code, out = await asyncio.to_thread(run_agy)
         self._dbus_call("SetStatus", "(s)", ("online",))
         if code == 0 and out:
-            short = out.splitlines()[0][:130]
-            self._dbus_call("Say", "(ssi)", (short, "deal_with_it", 7500))
+            non_empty = [ln.strip() for ln in out.splitlines() if ln.strip()]
+            short = " ".join(non_empty[:3])[:220]
+            self._dbus_call("Say", "(ssi)", (short, "deal_with_it", 8000))
             await self._speak_if_allowed(short, from_voice)
         else:
-            err = (out.splitlines()[0][:110] if out else "Не удалось выполнить через agy (проверь вход в agy CLI).")
+            non_empty = [ln.strip() for ln in out.splitlines() if ln.strip()]
+            err = (non_empty[0][:120] if non_empty else "Не удалось выполнить через agy (проверь вход в agy CLI).")
             self._dbus_call("Say", "(ssi)", (err, "skull", 6000))
 
     async def _resume_last_chat(self, from_voice: bool = False) -> None:
@@ -785,12 +828,27 @@ class AvatarDaemon:
                 m = self.memes.on_wallpaper_changed(cfg)
                 self._trigger_meme_obj(m, cfg)
             elif evt == "window_opened":
-                m = self.memes.on_window_opened(payload, cfg)
-                self._trigger_meme_obj(m, cfg)
+                async def _delayed_window_meme(info_copy):
+                    await asyncio.sleep(2.2)
+                    # Never overwrite an active reply/permission bubble (e.g. when avatar itself just launched the window!)
+                    if self._game_mode or time.time() < self._busy_bubble_until:
+                        return
+                    cur_cfg = self.cfg_reader.get_all()
+                    m = self.memes.on_window_opened(info_copy, cur_cfg)
+                    self._trigger_meme_obj(m, cur_cfg)
+
+                asyncio.create_task(_delayed_window_meme(dict(payload)))
             elif evt == "open_dropzone":
                 dz = SCRIPT_DIR / "drop_zone.py"
                 if dz.exists():
                     subprocess.Popen(["/usr/bin/python3", str(dz)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            elif evt == "dnd_state":
+                if payload.get("active"):
+                    w = int(payload.get("width", 144))
+                    h = int(payload.get("height", 144))
+                    self._send_drop_catcher_cmd(f"SHOW {w} {h}")
+                else:
+                    self._send_drop_catcher_cmd("HIDE")
             elif evt == "manual_meme":
                 m = self.memes.pick_meme("idle", cfg["meme_profanity_mode"], force=True)
                 self._trigger_meme_obj(m, cfg)
@@ -893,30 +951,49 @@ class AvatarDaemon:
             }
 
         if op == "drop_payload":
-            paths = req.get("paths") or []
+            paths = list(req.get("paths") or [])
             drop_text = (req.get("text") or "").strip()
+
+            # If drop_text is actually a file:// URI or local file path (common when Nautilus drops as text), convert to Path!
+            if not paths and drop_text:
+                first_line = drop_text.splitlines()[0].strip()
+                if first_line.startswith("file://"):
+                    cand = Path(urllib.parse.unquote(first_line[7:]))
+                    if cand.exists():
+                        paths.append(str(cand))
+                elif first_line.startswith("/") and Path(first_line).exists():
+                    paths.append(first_line)
+
             if paths:
                 p = Path(paths[0])
-                if p.exists() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+                is_temp = bool(req.get("temp_file", False))
+                ext = p.suffix.lower()
+                if p.exists() and (ext in (".png", ".jpg", ".jpeg", ".webp", ".gif") or (ext == ".pdf" and p.stat().st_size < 4 * 1024 * 1024)):
                     self._dbus_call("SetStatus", "(s)", ("thinking",))
+                    kind_word = "PDF-документ" if ext == ".pdf" else "картинку"
                     reply = await asyncio.to_thread(
                         self.llm.chat,
-                        f"Пользователь перетащил картинку {p.name}. Коротко прокомментируй или помоги с тем, что на ней.",
+                        f"Пользователь перетащил {kind_word} {p.name}. Коротко опиши на русском, что там, или помоги.",
                         cfg,
                         "",
                         p,
                     )
+                    if is_temp:
+                        p.unlink(missing_ok=True)
                     self._dbus_call("SetStatus", "(s)", ("online",))
-                    say_t = reply.get("say") or "Классная картинка!"
-                    self._dbus_call("Say", "(ssi)", (say_t, reply.get("emotion") or "smart_glasses", 7500))
+                    say_t = reply.get("say") or "Классный файл!"
+                    self._dbus_call("Say", "(ssi)", (say_t, reply.get("emotion") or "smart_glasses", 8000))
                     await self._speak_if_allowed(say_t, from_voice=False)
                     return {"ok": True}
                 if p.exists():
-                    try:
-                        snippet = p.read_text(encoding="utf-8", errors="ignore")[:1200]
-                    except Exception:
-                        snippet = ""
-                    prompt = f"Пользователь перетащил файл {p.name}. Содержимое (начало):\n{snippet}\nКратко скажи что это и чем помочь."
+                    raw_bytes = p.read_bytes()[:4096]
+                    is_binary = b"\x00" in raw_bytes
+                    if is_binary:
+                        size_kb = round(p.stat().st_size / 1024, 1)
+                        prompt = f"Пользователь перетащил бинарный файл {p.name} ({size_kb} КБ, путь: {p}). Скажи кратко что это за формат и чем помочь."
+                    else:
+                        snippet = raw_bytes.decode("utf-8", errors="ignore")[:1200]
+                        prompt = f"Пользователь перетащил файл {p.name} ({p}). Начало содержимого:\n{snippet}\nКратко опиши на русском, что в этом файле."
                     await self._handle_user_input(prompt, from_voice=False)
                     return {"ok": True}
             if drop_text:
@@ -1046,10 +1123,11 @@ class AvatarDaemon:
                 if wm:
                     self._trigger_meme_obj(wm, cfg)
 
-            # 4. Idle random/contextual meme (0 tokens!)
-            m = self.memes.maybe_idle_meme(self._desktop_state, cfg)
-            if m:
-                self._trigger_meme_obj(m, cfg)
+            # 4. Idle random/contextual meme (0 tokens!) — never interrupt an active reply bubble
+            if time.time() >= self._busy_bubble_until:
+                m = self.memes.maybe_idle_meme(self._desktop_state, cfg)
+                if m:
+                    self._trigger_meme_obj(m, cfg)
 
     async def run(self) -> None:
         self.loop = asyncio.get_running_loop()
@@ -1076,6 +1154,12 @@ class AvatarDaemon:
             await stop_event.wait()
 
         maint_task.cancel()
+        if self._drop_catcher_proc:
+            try:
+                self._send_drop_catcher_cmd("QUIT")
+                self._drop_catcher_proc.terminate()
+            except Exception:
+                pass
         try:
             SOCKET_PATH.unlink(missing_ok=True)
         except Exception:

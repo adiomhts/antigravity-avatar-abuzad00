@@ -3,6 +3,7 @@
 
 import base64
 import json
+import mimetypes
 from pathlib import Path
 import subprocess
 import urllib.error
@@ -114,8 +115,11 @@ class LeanLLMClient:
         user_parts: List[Dict[str, Any]] = [{"text": user_text[:400]}]
         if image_path and image_path.exists():
             try:
+                mime, _ = mimetypes.guess_type(str(image_path))
+                if not mime or not mime.startswith(("image/", "application/pdf")):
+                    mime = "image/png"
                 img_b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
-                user_parts.append({"inlineData": {"mimeType": "image/png", "data": img_b64}})
+                user_parts.append({"inlineData": {"mimeType": mime, "data": img_b64}})
             except Exception:
                 pass
         contents.append({"role": "user", "parts": user_parts})

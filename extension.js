@@ -196,6 +196,9 @@ export default class AntigravityAvatarExtension extends Extension {
         this._overviewSignals = [];
         this._bgSettings = null;
         this._bgSignals = [];
+        this._dndSelectionId = 0;
+        this._dndMapId = 0;
+        this._dndActive = false;
 
         this._bubble = new BubbleUI(this._settings, {
             onPermissionResolved: (reqId, decision) => {
@@ -215,7 +218,11 @@ export default class AntigravityAvatarExtension extends Extension {
         });
 
         this._avatar = new AvatarActor(this._settings, {
-            onPositionChanged: center => this._bubble.updateAnchor(center),
+            onPositionChanged: center => {
+                this._bubble.updateAnchor(center);
+                if (this._dndActive)
+                    this._repositionAllDropCatchers();
+            },
             onLeftClick: () => this.triggerVoice(),
             onRightClick: center => {
                 this._bubble.updateAnchor(center);
@@ -423,11 +430,88 @@ export default class AntigravityAvatarExtension extends Extension {
         });
 
         this._bindHotkeys();
+        this._connectWaylandDndCatcher();
         this._spawnDaemon();
 
         if (this._settings.get_boolean('avatar-visible'))
             this._avatar.show();
         this._syncGameMode();
+    }
+
+    _positionDropCatcherWindow(win) {
+        if (!win || !this._avatar)
+            return;
+        const c = this._avatar.getCenter();
+        const box = Math.round(c.size + 48);
+        const x = Math.round(c.x - box / 2);
+        const y = Math.round(c.y - box / 2);
+        try {
+            win.make_above();
+            win.stick();
+            win.move_resize_frame(false, x, y, box, box);
+        } catch (_e) {
+            // ignore
+        }
+    }
+
+    _repositionAllDropCatchers() {
+        for (const actor of global.get_window_actors()) {
+            const w = actor.meta_window;
+            if (w && (w.get_title?.() === '__ag_avatar_drop__' || (w.get_wm_class?.() || '').toLowerCase().includes('dropcatcher')))
+                this._positionDropCatcherWindow(w);
+        }
+    }
+
+    _connectWaylandDndCatcher() {
+        // 1. Snap our invisible GTK4 DropCatcher window pixel-for-pixel onto the Avatar whenever it maps
+        this._dndMapId = global.window_manager.connect('map', (_wm, actor) => {
+            const win = actor?.meta_window;
+            if (!win)
+                return;
+            const title = win.get_title?.() || '';
+            const cls = (win.get_wm_class?.() || '').toLowerCase();
+            if (title === '__ag_avatar_drop__' || cls.includes('dropcatcher')) {
+                this._positionDropCatcherWindow(win);
+                GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                    this._positionDropCatcherWindow(win);
+                    return GLib.SOURCE_REMOVE;
+                });
+            }
+        });
+
+        // 2. Detect ANY external Wayland / XWayland drag-and-drop start & end via Mutter's Selection API
+        try {
+            const selection = global.display.get_selection?.();
+            const dndType = Meta.SelectionType?.SELECTION_DND ?? 2;
+            if (selection) {
+                this._dndSelectionId = selection.connect('owner-changed', (_sel, selType, source) => {
+                    if (selType !== dndType)
+                        return;
+                    const active = Boolean(source) &&
+                        this._avatar?.isVisible() &&
+                        !this._gameModeActive &&
+                        !Main.overview.visible;
+
+                    if (active === this._dndActive)
+                        return;
+                    this._dndActive = active;
+
+                    // Make avatar pass-through during DnD so cursor & drop pass straight through it into DropCatcher!
+                    this._avatar?.setInputPassThrough(active);
+
+                    if (active) {
+                        const c = this._avatar.getCenter();
+                        const box = Math.round(c.size + 48);
+                        this._dbus?.emitDesktopEvent('dnd_state', { active: true, width: box, height: box });
+                        this._repositionAllDropCatchers();
+                    } else {
+                        this._dbus?.emitDesktopEvent('dnd_state', { active: false });
+                    }
+                });
+            }
+        } catch (_e) {
+            // ignore
+        }
     }
 
     _syncGameMode() {
@@ -618,6 +702,14 @@ export default class AntigravityAvatarExtension extends Extension {
         if (this._keyCaptureId) {
             global.stage.disconnect(this._keyCaptureId);
             this._keyCaptureId = 0;
+        }
+        if (this._dndMapId) {
+            try { global.window_manager.disconnect(this._dndMapId); } catch (_e) {}
+            this._dndMapId = 0;
+        }
+        if (this._dndSelectionId) {
+            try { global.display.get_selection?.()?.disconnect(this._dndSelectionId); } catch (_e) {}
+            this._dndSelectionId = 0;
         }
         for (const id of this._overviewSignals) {
             try { Main.overview.disconnect(id); } catch (_e) {}
