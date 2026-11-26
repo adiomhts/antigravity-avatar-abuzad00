@@ -89,6 +89,18 @@
       <default>false</default>
       <summary>Allow avatar above fullscreen windows</summary>
     </key>
+    <key name="game-mode" type="b">
+      <default>false</default>
+      <summary>Manual Game Mode: 0% GPU/VRAM/CPU usage</summary>
+    </key>
+    <key name="game-mode-auto-fullscreen" type="b">
+      <default>true</default>
+      <summary>Automatically activate Game Mode while a fullscreen app/game is running</summary>
+    </key>
+    <key name="music-player-preference" type="s">
+      <default>'spotify'</default>
+      <summary>Preferred service for playing a specific song: spotify, ytmusic, youtube</summary>
+    </key>
     <key name="enable-window-perch" type="b">
       <default>true</default>
       <summary>Allow avatar to perch on top of active window frame</summary>
@@ -176,6 +188,10 @@
       <default>'auto'</default>
       <summary>Compute device for STT, local TTS and 0-token local tasks: cpu, gpu, auto</summary>
     </key>
+    <key name="stt-engine" type="s">
+      <default>'faster-whisper'</default>
+      <summary>STT engine: faster-whisper (local, 0 tokens) or gemini-api (cloud, 0 VRAM/RAM)</summary>
+    </key>
     <key name="stt-model" type="s">
       <default>'base'</default>
       <summary>faster-whisper model size: tiny, base, small, medium</summary>
@@ -191,7 +207,15 @@
     </key>
     <key name="tts-engine" type="s">
       <default>'edge-tts'</default>
-      <summary>TTS engine: edge-tts, piper, spd-say</summary>
+      <summary>TTS engine: gemini-tts, edge-tts, piper, spd-say</summary>
+    </key>
+    <key name="gemini-tts-model" type="s">
+      <default>'gemini-3.8-flash-lite-tts'</default>
+      <summary>Google Gemini TTS model ID</summary>
+    </key>
+    <key name="gemini-tts-voice" type="s">
+      <default>'Puck'</default>
+      <summary>Gemini TTS prebuilt voice name (Puck, Charon, Kore, Fenrir, Aoede)</summary>
     </key>
     <key name="tts-voice" type="s">
       <default>'ru-RU-DmitryNeural'</default>

@@ -20,6 +20,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import uuid
 from typing import Any, Dict, Optional
 
@@ -46,6 +47,25 @@ from llm_client import LeanLLMClient
 from meme_director import MemeDirector
 from memory_store import MemoryStore
 from speech_engine import SpeechEngine
+from system_context import (
+    detect_needed_topics,
+    get_cpu_percent,
+    get_cpu_temp_c,
+    get_now_playing,
+    get_ram_gb,
+    inspect_topic,
+    lock_screen,
+    open_folder,
+    parse_audio_route_spec,
+    play_song_smart,
+    route_app_audio,
+    set_brightness,
+    set_dnd,
+    set_night_light,
+    set_power_profile,
+    set_system_volume,
+    switch_audio_output,
+)
 
 
 class GSettingsReader:
@@ -77,11 +97,16 @@ class GSettingsReader:
                 "allow_agy_commands": True,
                 "history_window": 4,
                 "compute_device": "auto",
+                "stt_engine": "faster-whisper",
                 "stt_model": "base",
                 "stt_language": "ru",
                 "stt_unload_minutes": 5,
                 "tts_engine": "edge-tts",
+                "gemini_tts_model": "gemini-3.8-flash-lite-tts",
+                "gemini_tts_voice": "Puck",
                 "tts_voice": "ru-RU-DmitryNeural",
+                "music_player_preference": "spotify",
+                "game_mode": False,
                 "tts_rate": 1.08,
                 "tts_mode": "voice-only",
                 "tts_volume": 0.85,
@@ -117,11 +142,16 @@ class GSettingsReader:
             "allow_agy_commands": s.get_boolean("allow-agy-commands"),
             "history_window": s.get_int("history-window"),
             "compute_device": s.get_string("compute-device"),
+            "stt_engine": s.get_string("stt-engine"),
             "stt_model": s.get_string("stt-model"),
             "stt_language": s.get_string("stt-language"),
             "stt_unload_minutes": s.get_int("stt-unload-minutes"),
             "tts_engine": s.get_string("tts-engine"),
+            "gemini_tts_model": s.get_string("gemini-tts-model"),
+            "gemini_tts_voice": s.get_string("gemini-tts-voice"),
             "tts_voice": s.get_string("tts-voice"),
+            "music_player_preference": s.get_string("music-player-preference"),
+            "game_mode": s.get_boolean("game-mode"),
             "tts_rate": s.get_double("tts-rate"),
             "tts_mode": s.get_string("tts-mode"),
             "tts_volume": s.get_double("tts-volume"),
@@ -152,6 +182,10 @@ class GSettingsReader:
         if self._settings:
             self._settings.set_string(key, value)
 
+    def set_boolean(self, key: str, value: bool) -> None:
+        if self._settings:
+            self._settings.set_boolean(key, bool(value))
+
 
 class AvatarDaemon:
     def __init__(self):
@@ -170,6 +204,7 @@ class AvatarDaemon:
         self._pending_questions: Dict[str, asyncio.Future] = {}
         self._active_tool_started_ts: float = 0.0
         self._wait_meme_sent: bool = False
+        self._game_mode: bool = False
 
     # ---- D-Bus helpers ----
     def _dbus_call(self, method: str, sig: Optional[str] = None, args: tuple = ()) -> Any:
@@ -236,7 +271,45 @@ class AvatarDaemon:
                 rate=cfg["tts_rate"],
                 volume=cfg["tts_volume"],
                 compute_pref=cfg["compute_device"],
+                api_key=cfg.get("api_key", ""),
+                gemini_tts_model=cfg.get("gemini_tts_model", "gemini-3.8-flash-lite-tts"),
+                gemini_tts_voice=cfg.get("gemini_tts_voice", "Puck"),
             )
+
+    def _play_song(self, query: str, pref: str = "spotify") -> str:
+        return play_song_smart(query, pref=pref)
+
+    def _capture_temp_vision_screenshot(self) -> Optional[Path]:
+        tmp = Path("/tmp") / f"ag_avatar_vision_{int(time.time() * 1000)}.png"
+        ok = self._dbus_call("TakeScreenshot", "(s)", (str(tmp),))
+        if ok and ok[0] and tmp.exists() and tmp.stat().st_size > 1000:
+            return tmp
+        tmp.unlink(missing_ok=True)
+        return None
+
+    def _take_user_screenshot(self) -> Optional[Path]:
+        pics = Path.home() / "Pictures" / "Screenshots"
+        if not pics.exists():
+            pics = Path.home() / "Изображения"
+        pics.mkdir(parents=True, exist_ok=True)
+        out = pics / f"avatar_shot_{time.strftime('%Y%m%d_%H%M%S')}.png"
+        ok = self._dbus_call("TakeScreenshot", "(s)", (str(out),))
+        if ok and ok[0] and out.exists():
+            return out
+        return None
+
+    def _schedule_timer(self, seconds: int, label: str) -> None:
+        sec = max(1, min(86400, int(seconds)))
+        async def _fire():
+            await asyncio.sleep(sec)
+            msg = f"⏰ Таймер: {label}"
+            self._dbus_call("Show")
+            self._dbus_call("Say", "(ssi)", (msg, "laser_eyes", 10000))
+            cfg = self.cfg_reader.get_all()
+            if cfg.get("memes_sfx_enabled", True):
+                self.speech.play_sfx("win", volume=cfg.get("memes_sfx_volume", 0.6))
+            await self._speak_if_allowed(msg, from_voice=True, force_speak=True)
+        asyncio.create_task(_fire())
 
     def _trigger_meme_obj(self, meme: Optional[Dict[str, Any]], cfg: Dict[str, Any]) -> bool:
         if not meme:
@@ -296,6 +369,78 @@ class AvatarDaemon:
                     await self._resume_last_chat(from_voice)
                 elif act == "delegate_agy":
                     await self._delegate_to_agy(routed["task"], from_voice, cfg)
+                elif act == "set_game_mode":
+                    self._dbus_call("Say", "(ssi)", (routed["say"], routed["emotion"], 2000))
+                    if routed["active"]:
+                        await asyncio.sleep(1.0)
+                        self.speech.force_unload_stt()
+                    self.cfg_reader.set_boolean("game-mode", routed["active"])
+                elif act == "play_song":
+                    msg = self._play_song(routed["query"], cfg.get("music_player_preference", "spotify"))
+                    self._dbus_call("Say", "(ssi)", (msg, "vibing", 4500))
+                    await self._speak_if_allowed(msg, from_voice)
+                elif act == "now_playing":
+                    np = await asyncio.to_thread(get_now_playing)
+                    if np and np.get("title"):
+                        art = f"{np['artist']} — " if np.get("artist") else ""
+                        msg = f"Сейчас играет: {art}{np['title']} ({np['player']}) 🎵"
+                    else:
+                        msg = "Сейчас музыка не играет 🔇"
+                    self._dbus_call("Say", "(ssi)", (msg, "vibing" if np else "neutral", 5500))
+                    await self._speak_if_allowed(msg, from_voice)
+                elif act == "sys_stats":
+                    cpu = get_cpu_percent()
+                    temp = get_cpu_temp_c()
+                    used, total = get_ram_gb()
+                    ts = f" ({temp}°C)" if temp is not None else ""
+                    msg = f"CPU {cpu}%{ts} | RAM {used}/{total} ГБ"
+                    self._dbus_call("Say", "(ssi)", (msg, "smart_glasses", 5500))
+                    await self._speak_if_allowed(msg, from_voice)
+                elif act == "set_volume":
+                    msg = set_system_volume(routed["spec"])
+                    self._dbus_call("Say", "(ssi)", (msg, "happy", 3000))
+                elif act == "set_timer":
+                    secs = routed["seconds"]
+                    lbl = routed["label"]
+                    self._schedule_timer(secs, lbl)
+                    msg = f"Поставил таймер на {secs // 60 if secs >= 60 else secs} {'мин' if secs >= 60 else 'сек'}: {lbl} ⏱"
+                    self._dbus_call("Say", "(ssi)", (msg, "smart_glasses", 4500))
+                    await self._speak_if_allowed(msg, from_voice)
+                elif act == "set_power_profile":
+                    msg = set_power_profile(routed["mode"])
+                    self._dbus_call("Say", "(ssi)", (msg, "happy", 4000))
+                    await self._speak_if_allowed(msg, from_voice)
+                elif act == "set_brightness":
+                    msg = set_brightness(routed["spec"])
+                    self._dbus_call("Say", "(ssi)", (msg, "happy", 3000))
+                elif act == "set_night_light":
+                    msg = set_night_light(routed["enabled"])
+                    self._dbus_call("Say", "(ssi)", (msg, "sleepy" if routed["enabled"] else "happy", 3500))
+                elif act == "set_dnd":
+                    msg = set_dnd(routed["enabled"])
+                    self._dbus_call("Say", "(ssi)", (msg, "neutral", 3500))
+                elif act == "switch_audio":
+                    msg = switch_audio_output(routed.get("target", ""))
+                    self._dbus_call("Say", "(ssi)", (msg, "vibing", 3500))
+                    await self._speak_if_allowed(msg, from_voice)
+                elif act == "route_app_audio":
+                    rules = parse_audio_route_spec(routed.get("spec", ""))
+                    ok, msg = await asyncio.to_thread(route_app_audio, rules) if rules else (False, "")
+                    if ok:
+                        self._dbus_call("Say", "(ssi)", (msg, "deal_with_it", 5500))
+                        await self._speak_if_allowed(msg, from_voice)
+                        return {"ok": True, "zero_token": True}
+                    # Fallback to LLM with live `audio` sink-inputs list so it resolves proton/wine/unusual stream names!
+                elif act == "take_screenshot":
+                    out_png = self._take_user_screenshot()
+                    msg = f"Скриншот сохранён: {out_png.name} 📸" if out_png else "Не удалось сделать скриншот."
+                    self._dbus_call("Say", "(ssi)", (msg, "happy" if out_png else "skull", 4500))
+                elif act == "lock_screen":
+                    msg = lock_screen()
+                    self._dbus_call("Say", "(ssi)", (msg, "neutral", 2000))
+                elif act == "open_folder":
+                    msg = open_folder(routed["target"])
+                    self._dbus_call("Say", "(ssi)", (msg, "happy", 3500))
                 elif act == "media_control":
                     self._dbus_call("MediaControl", "(s)", (routed["command"],))
                     self._dbus_call("Say", "(ssi)", (routed["say"], routed["emotion"], 3500))
@@ -357,24 +502,48 @@ class AvatarDaemon:
                     return {"ok": True, "zero_token": True}
                 else:
                     return {"ok": True, "zero_token": True}
-                if act not in ("launch_app", "manage_window"):
+                if act not in ("launch_app", "manage_window", "route_app_audio"):
                     return {"ok": True, "zero_token": True}
 
         # 2. Lean LLM call (Gemini Flash-Lite) with live desktop context (installed apps & windows when relevant)
         self._dbus_call("SetStatus", "(s)", ("thinking",))
         self.memory.append_message("user", text)
 
-        extra_ctx = ""
+        # Strictly On-Demand context: casual chat sends 0 extra system tokens!
         low = text.lower()
-        if any(k in low for k in ("открой", "запусти", "прилож", "программ", "окн", "переключ", "закрой", "сверни", "open", "launch", "app")):
-            apps_raw = self._dbus_call("ListApps")
-            wins_raw = self._dbus_call("ListWindows")
-            apps_list = json.loads(apps_raw[0]) if (apps_raw and apps_raw[0]) else []
-            wins_list = json.loads(wins_raw[0]) if (wins_raw and wins_raw[0]) else []
-            win_titles = [w.get("wm_class") or w.get("title") for w in wins_list if w.get("wm_class") or w.get("title")]
-            extra_ctx = f"Установленные приложения: {', '.join(apps_list[:35])}. Открытые окна: {', '.join(win_titles[:12])}."
+        needed = detect_needed_topics(text)
+        ctx_parts = []
+        for topic in needed[:3]:
+            chunk = await asyncio.to_thread(inspect_topic, topic, self._desktop_state, self._dbus_call)
+            if chunk:
+                ctx_parts.append(chunk)
 
-        reply = await asyncio.to_thread(self.llm.chat, text, cfg, extra_ctx)
+        # On-Demand Vision: take temporary screenshot ONLY when user explicitly asks to look at the screen
+        vision_path: Optional[Path] = None
+        if any(k in low for k in ("посмотри на экран", "глянь на экран", "что на экране", "что тут за ошибка", "видишь экран", "look at my screen")):
+            vision_path = self._capture_temp_vision_screenshot()
+
+        extra_ctx = "\n".join(ctx_parts)
+        reply = await asyncio.to_thread(self.llm.chat, text, cfg, extra_ctx, vision_path)
+        if vision_path:
+            vision_path.unlink(missing_ok=True)
+
+        # True model-driven On-Demand Inspect: if model requested a sensor it didn't have, fetch ONLY that and answer!
+        if reply.get("action") == "inspect" and reply.get("action_arg"):
+            req_topic = str(reply["action_arg"]).strip().lower()
+            v2_path: Optional[Path] = None
+            if req_topic == "screen":
+                v2_path = self._capture_temp_vision_screenshot()
+                inspected = "Скриншот экрана прикреплён."
+            elif req_topic == "weather":
+                inspected = await asyncio.to_thread(self.memes.get_weather_summary, cfg)
+            else:
+                inspected = await asyncio.to_thread(inspect_topic, req_topic, self._desktop_state, self._dbus_call)
+            follow_ctx = f"{extra_ctx}\n{inspected}".strip()
+            reply = await asyncio.to_thread(self.llm.chat, text, cfg, follow_ctx, v2_path)
+            if v2_path:
+                v2_path.unlink(missing_ok=True)
+
         self._dbus_call("SetStatus", "(s)", ("online",))
 
         say_text = reply.get("say") or "..."
@@ -416,6 +585,38 @@ class AvatarDaemon:
             self._dbus_call("ManageWindow", "(ss)", ("minimize", action_arg))
         elif action == "switch_workspace":
             self._dbus_call("SwitchWorkspace", "(s)", (action_arg or "next",))
+        elif action == "play_song" and action_arg:
+            self._play_song(action_arg, cfg.get("music_player_preference", "spotify"))
+        elif action == "set_volume" and action_arg:
+            set_system_volume(action_arg)
+        elif action == "switch_audio":
+            switch_audio_output(action_arg)
+        elif action == "route_app_audio" and action_arg:
+            rules = parse_audio_route_spec(action_arg)
+            if rules:
+                await asyncio.to_thread(route_app_audio, rules)
+        elif action == "set_power_profile" and action_arg:
+            set_power_profile(action_arg)
+        elif action == "set_brightness" and action_arg:
+            set_brightness(action_arg)
+        elif action == "set_night_light":
+            set_night_light(action_arg.lower() not in ("false", "0", "off", "выкл"))
+        elif action == "set_dnd":
+            set_dnd(action_arg.lower() not in ("false", "0", "off", "выкл"))
+        elif action == "take_screenshot":
+            self._take_user_screenshot()
+        elif action == "lock_screen":
+            lock_screen()
+        elif action == "open_folder":
+            open_folder(action_arg)
+        elif action == "copy_to_clipboard" and action_arg:
+            self._dbus_call("SetClipboard", "(s)", (action_arg,))
+        elif action == "set_timer" and action_arg:
+            parts = action_arg.split("|", 1)
+            try:
+                self._schedule_timer(int(parts[0]), parts[1] if len(parts) > 1 else "Время вышло!")
+            except Exception:
+                pass
         elif action == "media_play":
             self._dbus_call("MediaControl", "(s)", ("Play",))
         elif action == "media_pause":
@@ -505,13 +706,24 @@ class AvatarDaemon:
                     self._dbus_call("SetStatus", "(s)", ("online",))
                     self._dbus_call("Say", "(ssi)", ("Микрофон молчит (тишина). Проверь вход звука в GNOME 🎙", "sus", 4000))
                     return
-                text = await asyncio.to_thread(
-                    self.speech.transcribe,
-                    wav,
-                    cfg["stt_model"],
-                    cfg["stt_language"],
-                    cfg["compute_device"],
-                )
+                if cfg.get("stt_engine") == "gemini-api" and cfg.get("api_key"):
+                    text, pt, ot = await asyncio.to_thread(
+                        self.speech.transcribe_gemini_api,
+                        wav,
+                        cfg["api_key"],
+                        cfg.get("ai_model") or "gemini-2.5-flash-lite",
+                        cfg["stt_language"],
+                    )
+                    if pt or ot:
+                        self.memory.record_tokens(prompt_tokens=pt, output_tokens=ot)
+                else:
+                    text = await asyncio.to_thread(
+                        self.speech.transcribe,
+                        wav,
+                        cfg["stt_model"],
+                        cfg["stt_language"],
+                        cfg["compute_device"],
+                    )
                 self._dbus_call("SetStatus", "(s)", ("online",))
                 if text:
                     await self._handle_user_input(text, from_voice=True)
@@ -559,6 +771,10 @@ class AvatarDaemon:
                 pass
             if evt == "context_changed":
                 self._desktop_state = payload
+            elif evt == "game_mode":
+                self._game_mode = bool(payload.get("active", False))
+                if self._game_mode:
+                    self.speech.force_unload_stt()
             elif evt == "rapid_poke":
                 m = self.memes.pick_meme("rapid_poke", cfg["meme_profanity_mode"], force=True)
                 self._trigger_meme_obj(m, cfg)
@@ -770,6 +986,8 @@ class AvatarDaemon:
     async def _background_maintenance_loop(self) -> None:
         while True:
             await asyncio.sleep(5)
+            if self._game_mode:
+                continue
             cfg = self.cfg_reader.get_all()
 
             # 1. Unload Whisper model from RAM/VRAM when idle

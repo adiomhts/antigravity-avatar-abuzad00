@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Ultra-lean LLM client for Antigravity Desktop Avatar (Gemini Flash-Lite / OpenAI-compat / agy CLI)."""
 
+import base64
 import json
+from pathlib import Path
 import subprocess
 import urllib.error
 import urllib.request
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 
 PERSONA_PROMPTS = {
@@ -22,10 +24,15 @@ PERSONA_PROMPTS = {
 }
 
 JSON_CONTRACT = (
+    'Доступ к системе по запросу (On-Demand): если тебе нужны живые данные, верни action="inspect" и action_arg из '
+    '[hardware,music,audio,disk,network,bluetooth,downloads,clipboard,windows,screen,weather]. '
+    'Также доступны действия: launch_app, focus_window, close_window, minimize_window, switch_workspace, play_song (чистый запрос "Исполнитель Песня"), '
+    'media_play, media_pause, media_next, media_prev, set_volume, switch_audio, route_app_audio ("App1->headphones; App2->speakers"), '
+    'set_power_profile, set_brightness, set_night_light, set_dnd, '
+    'take_screenshot, lock_screen, open_folder, copy_to_clipboard, set_timer ("сек|текст"), delegate_agy, hide, peek, perch, resume_last_chat. '
     'Верни СТРОГО JSON без markdown: '
     '{"say":"текст","emotion":"neutral|happy|thinking|sus|deal_with_it|smart_glasses|skull|clown|this_is_fine|laser_eyes|pepe_sad|pepe_smug|zhdun|sleepy|dizzy",'
-    '"action":null|"hide"|"peek"|"perch"|"resume_last_chat"|"delegate_agy"|"launch_app"|"focus_window"|"close_window"|"minimize_window"|"switch_workspace"|"media_play"|"media_pause"|"media_next"|"media_prev"|"get_weather",'
-    '"action_arg":null|"имя приложения/окна на англ. или next/prev/номер стола","fact":null|"короткий факт о юзере если важно запомнить"}.'
+    '"action":null|"...","action_arg":null|"...","fact":null|"факт"}.'
 )
 
 
@@ -65,7 +72,13 @@ class LeanLLMClient:
             pass
         return {"say": cleaned[:160] or "Хм, задумался...", "emotion": "thinking", "action": None, "fact": None}
 
-    def chat(self, user_text: str, cfg: Dict[str, Any], extra_context: str = "") -> Dict[str, Any]:
+    def chat(
+        self,
+        user_text: str,
+        cfg: Dict[str, Any],
+        extra_context: str = "",
+        image_path: Optional[Path] = None,
+    ) -> Dict[str, Any]:
         provider = cfg.get("ai_provider", "gemini-api")
         api_key = (cfg.get("api_key") or "").strip()
         model = (cfg.get("ai_model") or "gemini-2.5-flash-lite").strip()
@@ -76,7 +89,7 @@ class LeanLLMClient:
         recent = self.memory.get_recent_messages(limit=history_win)
 
         if provider == "gemini-api" and api_key:
-            return self._call_gemini(api_key, model, sys_prompt, recent, user_text, max_tokens)
+            return self._call_gemini(api_key, model, sys_prompt, recent, user_text, max_tokens, image_path=image_path)
         if provider == "openai-compat" and api_key:
             base_url = (cfg.get("api_base_url") or "https://api.openai.com/v1").rstrip("/")
             return self._call_openai_compat(api_key, base_url, model, sys_prompt, recent, user_text, max_tokens)
@@ -90,13 +103,22 @@ class LeanLLMClient:
         recent: List[Dict[str, str]],
         user_text: str,
         max_tokens: int,
+        image_path: Optional[Path] = None,
     ) -> Dict[str, Any]:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
         contents = []
         for m in recent:
             role = "user" if m["role"] == "user" else "model"
             contents.append({"role": role, "parts": [{"text": m["content"][:220]}]})
-        contents.append({"role": "user", "parts": [{"text": user_text[:400]}]})
+
+        user_parts: List[Dict[str, Any]] = [{"text": user_text[:400]}]
+        if image_path and image_path.exists():
+            try:
+                img_b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
+                user_parts.append({"inlineData": {"mimeType": "image/png", "data": img_b64}})
+            except Exception:
+                pass
+        contents.append({"role": "user", "parts": user_parts})
 
         payload = {
             "systemInstruction": {"parts": [{"text": sys_prompt}]},

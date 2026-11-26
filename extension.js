@@ -107,6 +107,12 @@ class AvatarPanelIndicator extends PanelMenu.Button {
 
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
+        this._gameModeSwitch = new PopupMenu.PopupSwitchMenuItem('🎮 Игровой режим (0% GPU/CPU)', this._ext.getSettings().get_boolean('game-mode'));
+        this._gameModeSwitch.connect('toggled', (_item, state) => {
+            this._ext.getSettings().set_boolean('game-mode', state);
+        });
+        this.menu.addMenuItem(this._gameModeSwitch);
+
         this._muteSwitch = new PopupMenu.PopupSwitchMenuItem('Озвучка голосом (TTS)', this._ext.getSettings().get_string('tts-mode') !== 'off');
         this._muteSwitch.connect('toggled', (_item, state) => {
             this._ext.getSettings().set_string('tts-mode', state ? 'voice-only' : 'off');
@@ -231,11 +237,15 @@ export default class AntigravityAvatarExtension extends Extension {
         this._physics = new WindowPhysics(this._settings, this._avatar, {
             onContextChanged: state => {
                 this._dbus?.emitDesktopEvent('context_changed', state);
+                this._syncGameMode();
             },
             onWindowOpened: info => {
-                this._dbus?.emitDesktopEvent('window_opened', info);
+                if (!this._gameModeActive)
+                    this._dbus?.emitDesktopEvent('window_opened', info);
             },
             onMprisStateChanged: playing => {
+                if (this._gameModeActive)
+                    return;
                 if (playing && this._avatar.isVisible())
                     this._avatar.setEmotion('vibing', 0);
                 else if (!playing)
@@ -243,6 +253,7 @@ export default class AntigravityAvatarExtension extends Extension {
                 this._dbus?.emitDesktopEvent('mpris_changed', { playing });
             },
         });
+        this._gameModeActive = false;
 
         this._dbus = new AvatarDBusBridge({
             show: () => this._avatar.show(),
@@ -277,6 +288,39 @@ export default class AntigravityAvatarExtension extends Extension {
             listApps: () => this._physics.listApps(),
             listWindows: () => this._physics.listWindows(),
             mediaControl: cmd => this._physics.mediaControl(cmd),
+            getClipboard: cb => {
+                try {
+                    St.Clipboard.get_default().get_text(St.ClipboardType.CLIPBOARD, (_clip, text) => {
+                        cb(text || '');
+                    });
+                } catch (_e) {
+                    cb('');
+                }
+            },
+            setClipboard: text => {
+                try {
+                    St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, String(text || ''));
+                    return true;
+                } catch (_e) {
+                    return false;
+                }
+            },
+            takeScreenshot: (outPath, cb) => {
+                try {
+                    const file = Gio.File.new_for_path(outPath);
+                    const stream = file.replace(null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+                    const shooter = new Shell.Screenshot();
+                    shooter.screenshot(false, stream).then(() => {
+                        try { stream.close(null); } catch (_e) {}
+                        cb(true);
+                    }).catch(() => {
+                        try { stream.close(null); } catch (_e) {}
+                        cb(false);
+                    });
+                } catch (_e) {
+                    cb(false);
+                }
+            },
             say: (text, emotion, durationMs) => {
                 if (!this._avatar.isVisible())
                     this._avatar.show();
@@ -367,7 +411,10 @@ export default class AntigravityAvatarExtension extends Extension {
             'popup-border-width', 'popup-border-opacity',
         ]);
         this._settingsSigId = this._settings.connect('changed', (_s, key) => {
-            if (visualKeys.has(key)) {
+            if (key === 'game-mode' || key === 'game-mode-auto-fullscreen') {
+                this._syncGameMode();
+                this._indicator?._gameModeSwitch?.setToggleState(this._settings.get_boolean('game-mode'));
+            } else if (visualKeys.has(key) && !this._gameModeActive) {
                 this._avatar.refreshSettings();
                 this._bubble.reattachChrome();
             }
@@ -379,6 +426,26 @@ export default class AntigravityAvatarExtension extends Extension {
 
         if (this._settings.get_boolean('avatar-visible'))
             this._avatar.show();
+        this._syncGameMode();
+    }
+
+    _syncGameMode() {
+        if (!this._settings || !this._physics)
+            return;
+        const manual = this._settings.get_boolean('game-mode');
+        const autoFs = this._settings.get_boolean('game-mode-auto-fullscreen') && this._physics.isFullscreen();
+        const active = manual || autoFs;
+        if (active === this._gameModeActive)
+            return;
+
+        this._gameModeActive = active;
+        this._avatar?.setSuspended(active);
+        this._physics?.setSuspended(active);
+        if (active) {
+            this._bubble?.hideBubble();
+            this._bubble?.hideQuickPopup();
+        }
+        this._dbus?.emitDesktopEvent('game_mode', { active });
     }
 
     _bindHotkeys() {

@@ -112,6 +112,14 @@ export default class AntigravityAvatarPreferences extends ExtensionPreferences {
         addDoubleScale(visualGroup, settings, 'Яркость контура / аутлайна', 'Светящаяся кромка по силуэту аватара', 'avatar-rim-glow', 0.0, 1.5, 0.05);
         addSwitch(visualGroup, settings, 'Поверх всех окон', 'Всегда держать аватар в верхнем слое', 'always-on-top');
         addSwitch(visualGroup, settings, 'Показывать поверх фулскрина', 'Отображать сам аватар поверх полноэкранных игр и видео', 'show-in-fullscreen');
+        addSwitch(visualGroup, settings, '🎮 Игровой режим (ручной)', 'Полностью останавливает шейдеры, анимацию и выгружает модели из VRAM/RAM (0% GPU/CPU)', 'game-mode');
+        addSwitch(visualGroup, settings, 'Авто-игровой режим в фулскрине', 'Автоматически усыплять аватара и освобождать VRAM при запуске полноэкранных игр', 'game-mode-auto-fullscreen');
+        addCombo(
+            visualGroup, settings, 'Сервис для включения конкретных песен', 'Куда открывать поиск по команде «включи песню ...»',
+            'music-player-preference',
+            ['Spotify', 'YouTube Music', 'YouTube'],
+            ['spotify', 'ytmusic', 'youtube']
+        );
         pageBehavior.add(visualGroup);
 
         const popupGlassGroup = new Adw.PreferencesGroup({
@@ -223,10 +231,17 @@ export default class AntigravityAvatarPreferences extends ExtensionPreferences {
         pageVoice.add(computeGroup);
 
         const sttGroup = new Adw.PreferencesGroup({
-            title: 'Слух (faster-whisper — 0 аудио-токенов)',
+            title: 'Слух (STT)',
+            description: 'faster-whisper работает локально (0 токенов), а Gemini API STT — в облаке (0 МБ VRAM/RAM, ~120 токенов за фразу на Free Tier).',
         });
         addCombo(
-            sttGroup, settings, 'Размер модели Whisper', 'base — оптимально для CPU, small/medium — ещё точнее на GPU',
+            sttGroup, settings, 'Движок распознавания речи (STT)', 'Выбор между локальным Whisper и облачным Gemini Flash-Lite',
+            'stt-engine',
+            ['faster-whisper (локально, 0 токенов)', 'Gemini API STT (облако, 0 VRAM/RAM, Free Tier)'],
+            ['faster-whisper', 'gemini-api']
+        );
+        addCombo(
+            sttGroup, settings, 'Размер модели Whisper (для локального режима)', 'base — оптимально для CPU, small/medium — ещё точнее на GPU',
             'stt-model',
             ['tiny (мгновенно)', 'base (рекомендуется)', 'small (точнее)', 'medium (для GPU)'],
             ['tiny', 'base', 'small', 'medium']
@@ -250,10 +265,22 @@ export default class AntigravityAvatarPreferences extends ExtensionPreferences {
             ['voice-only', 'always', 'off']
         );
         addCombo(
-            ttsGroup, settings, 'Движок TTS', 'edge-tts звучит максимально живо, Piper работает полностью офлайн',
+            ttsGroup, settings, 'Движок TTS', 'Gemini Flash-Lite TTS (Free Tier) и edge-tts дают максимально живой голос',
             'tts-engine',
-            ['edge-tts (с офлайн-фолбэком на Piper)', 'Piper (100% офлайн)', 'spd-say (системный)'],
-            ['edge-tts', 'piper', 'spd-say']
+            ['Gemini Flash-Lite TTS (Google API, Free Tier)', 'edge-tts (Microsoft Neural, без ключа)', 'Piper (100% офлайн)', 'spd-say (системный)'],
+            ['gemini-tts', 'edge-tts', 'piper', 'spd-say']
+        );
+        addCombo(
+            ttsGroup, settings, 'Модель Gemini TTS', 'Используется при выборе Gemini Flash-Lite TTS',
+            'gemini-tts-model',
+            ['gemini-3.8-flash-lite-tts (рекомендуется)', 'gemini-3.1-flash-tts-preview'],
+            ['gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview']
+        );
+        addCombo(
+            ttsGroup, settings, 'Голос Gemini TTS', 'Предустановленный живой голос Google Gemini',
+            'gemini-tts-voice',
+            ['Puck (бодрый мужской)', 'Charon (глубокий мужской)', 'Kore (чистый женский)', 'Fenrir (энергичный мужской)', 'Aoede (мягкий женский)'],
+            ['Puck', 'Charon', 'Kore', 'Fenrir', 'Aoede']
         );
         addCombo(
             ttsGroup, settings, 'Нейросетевой голос (edge-tts)', 'Живые голоса Microsoft Neural (без робо-голоса spd-say)',

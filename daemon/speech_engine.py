@@ -2,7 +2,10 @@
 """Speech Engine (STT faster-whisper + TTS edge-tts/Piper/spd-say + procedural SFX) with CPU/GPU/Auto resolver."""
 
 import asyncio
+import base64
+import gc
 import hashlib
+import json
 import logging
 import math
 from pathlib import Path
@@ -13,6 +16,7 @@ import struct
 import subprocess
 import tempfile
 import time
+import urllib.request
 import wave
 from typing import Optional, Tuple
 
@@ -334,14 +338,74 @@ class SpeechEngine:
             except Exception:
                 pass
 
+    def force_unload_stt(self) -> None:
+        """Immediately release Whisper model from RAM/VRAM (e.g. entering Game Mode)."""
+        if self._whisper_model is not None:
+            self._whisper_model = None
+            self._whisper_sig = None
+            gc.collect()
+            self._logger.info("Whisper model unloaded from RAM/VRAM")
+
     def maybe_unload_stt(self, unload_minutes: int) -> None:
         if unload_minutes <= 0 or self._whisper_model is None:
             return
         if (time.time() - self._last_stt_use) > unload_minutes * 60:
-            self._whisper_model = None
-            self._whisper_sig = None
+            self.force_unload_stt()
 
-    # ---- TTS (Clean neural edge-tts with retry & Piper offline fallback) ----
+    def transcribe_gemini_api(
+        self,
+        wav_path: Path,
+        api_key: str,
+        model: str = "gemini-2.5-flash-lite",
+        language: str = "ru",
+    ) -> Tuple[str, int, int]:
+        """Cloud STT via Gemini Flash-Lite inline audio (0 MB VRAM/RAM, ~120 tokens/phrase on Free Tier)."""
+        if not api_key:
+            return ("", 0, 0)
+        try:
+            audio_b64 = base64.b64encode(wav_path.read_bytes()).decode("ascii")
+            lang_hint = "на русском (допускаются английские названия программ/песен)" if language == "ru" else f"in {language}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            payload = {
+                "contents": [
+                    {
+                        "role": "user",
+                        "parts": [
+                            {"text": f"Транскрибируй речь максимально точно {lang_hint}. Верни ТОЛЬКО текст фразы без кавычек и пояснений."},
+                            {"inlineData": {"mimeType": "audio/wav", "data": audio_b64}},
+                        ],
+                    }
+                ],
+                "generationConfig": {"temperature": 0.0, "maxOutputTokens": 120},
+            }
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            usage = body.get("usageMetadata") or {}
+            text = (
+                body.get("candidates", [{}])[0]
+                .get("content", {})
+                .get("parts", [{}])[0]
+                .get("text", "")
+                .strip()
+            )
+            self._logger.info("Gemini STT transcript: %r", text)
+            return (text, int(usage.get("promptTokenCount", 0)), int(usage.get("candidatesTokenCount", 0)))
+        except Exception as e:
+            self._logger.error("Gemini STT error: %s", e)
+            return ("", 0, 0)
+        finally:
+            try:
+                wav_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+    # ---- TTS (Gemini Flash-Lite TTS / edge-tts / Piper) ----
     def _clean_for_tts(self, text: str) -> str:
         t = EMOJI_RE.sub("", text or "")
         t = re.sub(r"[*_`~#<>]+", " ", t)
@@ -356,10 +420,32 @@ class SpeechEngine:
         rate: float = 1.05,
         volume: float = 0.85,
         compute_pref: str = "auto",
+        api_key: str = "",
+        gemini_tts_model: str = "gemini-3.8-flash-lite-tts",
+        gemini_tts_voice: str = "Puck",
     ) -> None:
         clean = self._clean_for_tts(text)
         if not clean:
             return
+
+        if engine == "gemini-tts" and api_key:
+            g_key = hashlib.sha256(f"gemini|{gemini_tts_model}|{gemini_tts_voice}|{clean}".encode("utf-8")).hexdigest()[:16]
+            out_wav = self.tts_cache_dir / f"gem_{g_key}.wav"
+            if out_wav.exists() and out_wav.stat().st_size < 400:
+                out_wav.unlink(missing_ok=True)
+            if not out_wav.exists():
+                ok = await asyncio.to_thread(
+                    self._synth_gemini_tts, clean, api_key, gemini_tts_model, gemini_tts_voice, out_wav
+                )
+                if not ok:
+                    # Seamless fallback to edge-tts if Gemini TTS rate-limited/unavailable
+                    engine = "edge-tts"
+                else:
+                    self.play_audio_file(out_wav, volume=volume, is_tts=True)
+                    return
+            else:
+                self.play_audio_file(out_wav, volume=volume, is_tts=True)
+                return
 
         cache_key = hashlib.sha256(f"{engine}|{voice}|{rate:.2f}|{clean}".encode("utf-8")).hexdigest()[:16]
 
@@ -392,6 +478,54 @@ class SpeechEngine:
 
         if shutil.which("spd-say"):
             subprocess.Popen(["spd-say", "-l", "ru", clean], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def _synth_gemini_tts(self, text: str, api_key: str, model: str, voice_name: str, out_wav: Path) -> bool:
+        """Synthesize natural speech using Google Gemini Flash-Lite TTS (REST, Free Tier)."""
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        payload = {
+            "contents": [{"parts": [{"text": text}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {
+                    "voiceConfig": {
+                        "prebuiltVoiceConfig": {"voiceName": voice_name or "Puck"}
+                    }
+                },
+            },
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            parts = body.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            for p in parts:
+                inline = p.get("inlineData") or p.get("inline_data")
+                if inline and inline.get("data"):
+                    raw_audio = base64.b64decode(inline["data"])
+                    mime = (inline.get("mimeType") or inline.get("mime_type") or "").lower()
+                    if "wav" in mime:
+                        out_wav.write_bytes(raw_audio)
+                    else:
+                        # Gemini TTS returns 24kHz 16-bit signed little-endian mono PCM (audio/L16;rate=24000)
+                        rate_hz = 24000
+                        m_rate = re.search(r"rate=(\d+)", mime)
+                        if m_rate:
+                            rate_hz = int(m_rate.group(1))
+                        with wave.open(str(out_wav), "wb") as wf:
+                            wf.setnchannels(1)
+                            wf.setsampwidth(2)
+                            wf.setframerate(rate_hz)
+                            wf.writeframes(raw_audio)
+                    return out_wav.exists() and out_wav.stat().st_size > 400
+            return False
+        except Exception as e:
+            self._logger.warning("Gemini TTS (%s) failed: %s", model, e)
+            return False
 
     async def _synth_edge_tts(self, text: str, voice: str, rate: float, out_path: Path) -> bool:
         tmp_path = out_path.with_suffix(".tmp.mp3")

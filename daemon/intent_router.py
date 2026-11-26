@@ -11,11 +11,38 @@ class LocalIntentRouter:
     ALLOW_RE = re.compile(r"^(да|давай|разрешаю|разрешить|ок|окей|подтверждаю|allow|yes|approve)\b", re.I)
     DENY_RE = re.compile(r"^(нет|отмена|отклони|отклонить|запрети|стой|не надо|deny|no|cancel|reject)\b", re.I)
 
-    # Music / MPRIS
+    # Music / MPRIS + Specific Song + Volume + System Telemetry + Timer
+    PLAY_SONG_RE = re.compile(r"^(?:включи|поставь|найди|play)\s+(?:песню|трек|музыку|композицию|song|track)\s+(.+)", re.I)
+    CONTEXT_REF_RE = re.compile(r"(этой группы|этого исполнителя|от них|их песню|похож|как эта|эту же)", re.I)
+    NOW_PLAYING_RE = re.compile(r"^(?:что сейчас играет|что играет|какой трек|что за трек|что за песня|какая песня|what(?:'s| is) playing)\??$", re.I)
+    SYS_STATS_RE = re.compile(r"(состояние системы|загрузка цп|сколько памяти|сколько озу|температура проца|cpu|ram)", re.I)
+    VOL_UP_RE = re.compile(r"^(?:сделай погромче|погромче|громче|прибавь звук|volume up)$", re.I)
+    VOL_DOWN_RE = re.compile(r"^(?:сделай потише|потише|убавь звук|volume down)$", re.I)
+    VOL_SET_RE = re.compile(r"^(?:громкость|звук|volume)\s+(\d{1,3})\s*%?$", re.I)
+    TIMER_RE = re.compile(r"(?:поставь таймер|таймер|напомни)\s+(?:на|через)\s+(\d+)\s*(сек\w*|мин\w*|час\w*)?\s*(.*)", re.I)
+    # System controls (power, brightness, night light, DND, audio output, screenshot, lock, folders)
+    POWER_PROF_RE = re.compile(r"(?:включи|поставь|режим)\s+(тих\w*|энергосбережен\w*|баланс\w*|производител\w*|турбо)", re.I)
+    BRIGHT_UP_RE = re.compile(r"(сделай экран поярче|экран поярче|поярче|прибавь яркость|brightness up)", re.I)
+    BRIGHT_DOWN_RE = re.compile(r"(сделай экран потемнее|экран потемнее|потемнее|убавь яркость|brightness down)", re.I)
+    BRIGHT_SET_RE = re.compile(r"^(?:яркость|brightness)\s+(\d{1,3})\s*%?$", re.I)
+    NIGHT_ON_RE = re.compile(r"(включи ночной свет|ночной свет включи|night light on)", re.I)
+    NIGHT_OFF_RE = re.compile(r"(выключи ночной свет|отключи ночной свет|night light off)", re.I)
+    DND_ON_RE = re.compile(r"(включи не беспокоить|режим не беспокоить|не беспокоить включи|dnd on)", re.I)
+    DND_OFF_RE = re.compile(r"(выключи не беспокоить|отключи не беспокоить|включи уведомления|dnd off)", re.I)
+    APP_AUDIO_ROUTE_RE = re.compile(
+        r"(?:подключи|перекинь|переведи|выведи|отправь|пусти)\s+.+\s+(?:к|на|через)\s+(?:наушник|динамик|колонк|ноут|hdmi|монитор|уши|блютуз|freebuds|headphone|speaker)",
+        re.I,
+    )
+    AUDIO_SWITCH_RE = re.compile(r"(?:переключи звук|переключи аудио|вывод звука)\s*(?:на\s+)?(.*)", re.I)
+    SCREENSHOT_RE = re.compile(r"^(?:сделай скриншот|скриншот|скринь экран|take screenshot)$", re.I)
+    LOCK_RE = re.compile(r"^(?:заблокируй экран|заблокируй ноут|лок скрин|lock screen)$", re.I)
+    FOLDER_RE = re.compile(r"^(?:открой)\s+(?:папку\s+)?(загруз\w*|последн\w*\s+скачан\w*.*|документ\w*|картинк\w*|скриншот\w*)$", re.I)
     MUSIC_PLAY_RE = re.compile(r"(включи музыку|поставь музыку|продолжи музыку|играй музыку|play music)", re.I)
     MUSIC_PAUSE_RE = re.compile(r"(пауза|поставь на паузу|выключи музыку|останови музыку|стоп музыка|pause music)", re.I)
     MUSIC_NEXT_RE = re.compile(r"(следующий трек|дальше трек|скипни трек|переключи трек|next track)", re.I)
     MUSIC_PREV_RE = re.compile(r"(предыдущий трек|назад трек|верни трек|previous track)", re.I)
+    GAME_MODE_ON_RE = re.compile(r"(включи игровой режим|игровой режим|я пошел играть|game mode on)", re.I)
+    GAME_MODE_OFF_RE = re.compile(r"(выключи игровой режим|выход из игрового режима|game mode off)", re.I)
 
     # Workspaces & Windows & Apps
     WS_NEXT_RE = re.compile(r"(следующий рабочий стол|рабочий стол вправо|переключи стол вправо|next workspace)", re.I)
@@ -76,7 +103,71 @@ class LocalIntentRouter:
         if m_agy:
             return {"action": "delegate_agy", "task": clean}
 
-        # 5. Music / MPRIS control (0 tokens!)
+        # 5. Specific Song / Music / MPRIS / Game Mode (0 tokens!)
+        if self.GAME_MODE_OFF_RE.search(clean):
+            return {"action": "set_game_mode", "active": False, "say": "Вышел из игрового режима!", "emotion": "happy"}
+        if self.GAME_MODE_ON_RE.search(clean):
+            return {"action": "set_game_mode", "active": True, "say": "Игровой режим: ухожу в сон, 0% GPU! 🎮", "emotion": "sleepy"}
+
+        m_song = self.PLAY_SONG_RE.match(clean)
+        if m_song and not self.CONTEXT_REF_RE.search(clean):
+            q = m_song.group(1).strip()
+            return {"action": "play_song", "query": q, "say": f"Включаю «{q[:45]}» 🎵", "emotion": "vibing"}
+
+        if self.NOW_PLAYING_RE.match(clean):
+            return {"action": "now_playing"}
+
+        if self.SYS_STATS_RE.search(clean) and len(clean) < 48:
+            return {"action": "sys_stats"}
+
+        if self.VOL_UP_RE.match(clean):
+            return {"action": "set_volume", "spec": "up"}
+        if self.VOL_DOWN_RE.match(clean):
+            return {"action": "set_volume", "spec": "down"}
+        m_vol = self.VOL_SET_RE.match(clean)
+        if m_vol:
+            return {"action": "set_volume", "spec": m_vol.group(1)}
+
+        m_timer = self.TIMER_RE.search(clean)
+        if m_timer:
+            amount = int(m_timer.group(1))
+            unit = (m_timer.group(2) or "мин").lower()
+            label = (m_timer.group(3) or "Таймер вышел!").strip()
+            mult = 1 if unit.startswith("сек") else (3600 if unit.startswith("час") else 60)
+            return {"action": "set_timer", "seconds": amount * mult, "label": label}
+
+        # Power, Brightness, Night Light, DND, Audio Switch, Screenshot, Lock, Folders (0 tokens!)
+        m_pow = self.POWER_PROF_RE.search(clean)
+        if m_pow and len(clean) < 48:
+            return {"action": "set_power_profile", "mode": m_pow.group(1)}
+        if self.BRIGHT_UP_RE.search(clean) and len(clean) < 40:
+            return {"action": "set_brightness", "spec": "up"}
+        if self.BRIGHT_DOWN_RE.search(clean) and len(clean) < 40:
+            return {"action": "set_brightness", "spec": "down"}
+        m_br = self.BRIGHT_SET_RE.match(clean)
+        if m_br:
+            return {"action": "set_brightness", "spec": m_br.group(1)}
+        if self.NIGHT_ON_RE.search(clean):
+            return {"action": "set_night_light", "enabled": True}
+        if self.NIGHT_OFF_RE.search(clean):
+            return {"action": "set_night_light", "enabled": False}
+        if self.DND_ON_RE.search(clean):
+            return {"action": "set_dnd", "enabled": True}
+        if self.DND_OFF_RE.search(clean):
+            return {"action": "set_dnd", "enabled": False}
+        if self.APP_AUDIO_ROUTE_RE.search(clean):
+            return {"action": "route_app_audio", "spec": clean}
+        m_aud = self.AUDIO_SWITCH_RE.search(clean)
+        if m_aud and len(clean) < 50:
+            return {"action": "switch_audio", "target": m_aud.group(1).strip()}
+        if self.SCREENSHOT_RE.match(clean):
+            return {"action": "take_screenshot"}
+        if self.LOCK_RE.match(clean):
+            return {"action": "lock_screen"}
+        m_fld = self.FOLDER_RE.match(clean)
+        if m_fld:
+            return {"action": "open_folder", "target": m_fld.group(1).strip()}
+
         if self.MUSIC_PLAY_RE.search(clean):
             return {"action": "media_control", "command": "Play", "say": "Включаю музон 🎧", "emotion": "vibing"}
         if self.MUSIC_PAUSE_RE.search(clean):

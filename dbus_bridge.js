@@ -52,6 +52,17 @@ const DBUS_IFACE_XML = `
       <arg type="s" direction="in" name="command"/>
       <arg type="b" direction="out" name="ok"/>
     </method>
+    <method name="GetClipboard">
+      <arg type="s" direction="out" name="text"/>
+    </method>
+    <method name="SetClipboard">
+      <arg type="s" direction="in" name="text"/>
+      <arg type="b" direction="out" name="ok"/>
+    </method>
+    <method name="TakeScreenshot">
+      <arg type="s" direction="in" name="path"/>
+      <arg type="b" direction="out" name="ok"/>
+    </method>
     <method name="Say">
       <arg type="s" direction="in" name="text"/>
       <arg type="s" direction="in" name="emotion"/>
@@ -169,6 +180,30 @@ export class AvatarDBusBridge {
 
     MediaControl(command) {
         return Boolean(this._handlers.mediaControl?.(command));
+    }
+
+    GetClipboardAsync(_params, invocation) {
+        if (!this._handlers.getClipboard) {
+            invocation.return_value(new GLib.Variant('(s)', ['']));
+            return;
+        }
+        this._handlers.getClipboard(text => {
+            invocation.return_value(new GLib.Variant('(s)', [String(text || '')]));
+        });
+    }
+
+    SetClipboard(text) {
+        return Boolean(this._handlers.setClipboard?.(text));
+    }
+
+    TakeScreenshotAsync([path], invocation) {
+        if (!this._handlers.takeScreenshot) {
+            invocation.return_value(new GLib.Variant('(b)', [false]));
+            return;
+        }
+        this._handlers.takeScreenshot(path, ok => {
+            invocation.return_value(new GLib.Variant('(b)', [Boolean(ok)]));
+        });
     }
 
     Say(text, emotion, durationMs) {

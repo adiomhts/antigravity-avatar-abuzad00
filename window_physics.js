@@ -13,6 +13,7 @@ export class WindowPhysics {
         this._signals = [];
         this._mprisTimerId = 0;
         this._mprisPlaying = false;
+        this._suspended = false;
         this._activeWindowTitle = '';
         this._activeWindowClass = '';
         this._inFullscreen = false;
@@ -297,9 +298,13 @@ export class WindowPhysics {
         return { x: r.x + r.width / 2, y: r.y + r.height / 2, rect: r };
     }
 
+    setSuspended(suspended) {
+        this._suspended = Boolean(suspended);
+    }
+
     _startMprisMonitor() {
         this._mprisTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 4, () => {
-            if (!this._settings.get_boolean('enable-mpris-vibe') || !this._avatar.isVisible())
+            if (this._suspended || !this._settings.get_boolean('enable-mpris-vibe') || !this._avatar.isVisible())
                 return GLib.SOURCE_CONTINUE;
 
             Gio.DBus.session.call(

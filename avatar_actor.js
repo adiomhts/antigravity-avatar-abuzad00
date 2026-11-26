@@ -562,6 +562,30 @@ export class AvatarActor {
         this._canvas.queue_repaint();
     }
 
+    setSuspended(suspended) {
+        if (suspended) {
+            if (this._animTimerId) {
+                GLib.source_remove(this._animTimerId);
+                this._animTimerId = 0;
+            }
+            this._liquidMetal.detach();
+            this._liquidMetal.actor.visible = false;
+            this._state.liquidMetalActive = false;
+            this.actor.visible = false;
+            this._arrowActor.visible = false;
+        } else {
+            if (!this._animTimerId) {
+                this._lastTickUs = GLib.get_monotonic_time();
+                this._startAnimationLoop();
+            }
+            if (this._visible) {
+                this.actor.visible = true;
+                this._syncLiquidMetal();
+                this._canvas.queue_repaint();
+            }
+        }
+    }
+
     destroy() {
         if (this._animTimerId)
             GLib.source_remove(this._animTimerId);

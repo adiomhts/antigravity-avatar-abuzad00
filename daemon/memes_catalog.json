@@ -1,7 +1,11 @@
 [
   {
     "id": "fiasco_bratan",
-    "triggers": ["error", "build_fail", "crash"],
+    "triggers": [
+      "error",
+      "build_fail",
+      "crash"
+    ],
     "emotion": "skull",
     "clean": "Это фиаско, братан...",
     "raw": "Это фиаско, братан...",
@@ -10,7 +14,12 @@
   },
   {
     "id": "yura_lost",
-    "triggers": ["error", "build_fail", "multi_error", "crash"],
+    "triggers": [
+      "error",
+      "build_fail",
+      "multi_error",
+      "crash"
+    ],
     "emotion": "skull",
     "clean": "Юра, мы всё потеряли...",
     "raw": "Юра, мы всё проебали...",
@@ -19,7 +28,12 @@
   },
   {
     "id": "misha_redo",
-    "triggers": ["error", "multi_error", "retry", "git_reset"],
+    "triggers": [
+      "error",
+      "multi_error",
+      "retry",
+      "git_reset"
+    ],
     "emotion": "pepe_sad",
     "clean": "Давай по новой, Миша, всё фигня.",
     "raw": "Давай по новой, Миша, всё хуйня.",
@@ -28,7 +42,12 @@
   },
   {
     "id": "i_tak_soydet",
-    "triggers": ["error", "warning", "idle", "coding"],
+    "triggers": [
+      "error",
+      "warning",
+      "idle",
+      "coding"
+    ],
     "emotion": "pepe_smug",
     "clean": "Ну ладно, и так сойдёт!",
     "raw": "Ну ладно, и так сойдёт!",
@@ -37,7 +56,11 @@
   },
   {
     "id": "this_is_fine",
-    "triggers": ["error", "multi_error", "crash"],
+    "triggers": [
+      "error",
+      "multi_error",
+      "crash"
+    ],
     "emotion": "this_is_fine",
     "clean": "Всё нормально. This is fine. 🔥",
     "raw": "Всё нормально. This is fine. 🔥",
@@ -46,7 +69,11 @@
   },
   {
     "id": "potracheno",
-    "triggers": ["error", "crash", "build_fail"],
+    "triggers": [
+      "error",
+      "crash",
+      "build_fail"
+    ],
     "emotion": "skull",
     "clean": "ПОТРАЧЕНО 💀",
     "raw": "ПОТРАЧЕНО 💀",
@@ -55,16 +82,24 @@
   },
   {
     "id": "sobachka",
-    "triggers": ["error", "multi_error", "confused", "idle"],
+    "triggers": [
+      "error",
+      "multi_error",
+      "confused",
+      "idle"
+    ],
     "emotion": "sus",
-    "clean": "Вот такая вот собачка получилась...",
-    "raw": "Вот такая вот хуйнячка, братан...",
+    "clean": "Вот такая вот соба...",
+    "raw": "Вот такая вот соба, хуйнячка",
     "sfx": "boom",
     "weight": 1.1
   },
   {
     "id": "clown_typo",
-    "triggers": ["error", "multi_error"],
+    "triggers": [
+      "error",
+      "multi_error"
+    ],
     "emotion": "clown",
     "clean": "Опять точка с запятой, да? 🤡",
     "raw": "Опять точка с запятой, да? 🤡",
@@ -73,7 +108,10 @@
   },
   {
     "id": "ne_probil",
-    "triggers": ["error", "build_fail"],
+    "triggers": [
+      "error",
+      "build_fail"
+    ],
     "emotion": "sus",
     "clean": "Броня не пробита! Попробуй ещё раз.",
     "raw": "Броня не пробита! Попробуй ещё раз.",
@@ -82,7 +120,11 @@
   },
   {
     "id": "bug_or_feature",
-    "triggers": ["error", "coding", "idle"],
+    "triggers": [
+      "error",
+      "coding",
+      "idle"
+    ],
     "emotion": "smart_glasses",
     "clean": "Это не баг, это недокументированная фича.",
     "raw": "Это не баг, это недокументированная фича.",
@@ -91,7 +133,10 @@
   },
   {
     "id": "zhdun_wait",
-    "triggers": ["wait", "long_task"],
+    "triggers": [
+      "wait",
+      "long_task"
+    ],
     "emotion": "zhdun",
     "clean": "Сижу, жду... (Ждун mode on)",
     "raw": "Сижу, жду... (Ждун mode on)",
@@ -100,7 +145,10 @@
   },
   {
     "id": "zhdun_300_years",
-    "triggers": ["wait", "long_task"],
+    "triggers": [
+      "wait",
+      "long_task"
+    ],
     "emotion": "zhdun",
     "clean": "Прошло 84 года, а оно всё ещё думает...",
     "raw": "Прошло 84 года, а оно всё ещё думает...",
@@ -109,7 +157,10 @@
   },
   {
     "id": "zhdun_tea",
-    "triggers": ["wait", "long_task"],
+    "triggers": [
+      "wait",
+      "long_task"
+    ],
     "emotion": "zhdun",
     "clean": "Я пока чаю заварю, свистни как соберётся.",
     "raw": "Я пока чаю заварю, свистни как соберётся.",
@@ -118,7 +169,12 @@
   },
   {
     "id": "nichego_ne_ponyal",
-    "triggers": ["confused", "long_log", "coding", "idle"],
+    "triggers": [
+      "confused",
+      "long_log",
+      "coding",
+      "idle"
+    ],
     "emotion": "thinking",
     "clean": "Ничего не понял, но очень интересно!",
     "raw": "Нихуя не понял, но очень интересно!",
@@ -127,7 +183,13 @@
   },
   {
     "id": "umny_chelovek_ochki",
-    "triggers": ["smart", "coding", "success", "idle", "browser"],
+    "triggers": [
+      "smart",
+      "coding",
+      "success",
+      "idle",
+      "browser"
+    ],
     "emotion": "smart_glasses",
     "clean": "Умный человек в очках скачать обои 🤓",
     "raw": "Умный человек в очках скачать обои 🤓",
@@ -136,7 +198,13 @@
   },
   {
     "id": "mir_ponyat",
-    "triggers": ["smart", "success", "idle", "night", "coding"],
+    "triggers": [
+      "smart",
+      "success",
+      "idle",
+      "night",
+      "coding"
+    ],
     "emotion": "smart_glasses",
     "clean": "Мне этот мир абсолютно понятен, и я здесь ищу только одного — покоя...",
     "raw": "Мне этот мир абсолютно понятен, и я здесь ищу только одного — покоя...",
@@ -145,7 +213,11 @@
   },
   {
     "id": "slozhna",
-    "triggers": ["confused", "coding", "error"],
+    "triggers": [
+      "confused",
+      "coding",
+      "error"
+    ],
     "emotion": "pepe_sad",
     "clean": "Сложна, сложна, непонятна!",
     "raw": "Сложна, сложна, непонятна!",
@@ -154,7 +226,11 @@
   },
   {
     "id": "eto_baza",
-    "triggers": ["success", "based", "coding"],
+    "triggers": [
+      "success",
+      "based",
+      "coding"
+    ],
     "emotion": "deal_with_it",
     "clean": "Это база. Абсолютная база. 😎",
     "raw": "Это база. Абсолютная база. 😎",
@@ -163,7 +239,10 @@
   },
   {
     "id": "deal_with_it_win",
-    "triggers": ["success", "based"],
+    "triggers": [
+      "success",
+      "based"
+    ],
     "emotion": "deal_with_it",
     "clean": "Сработало с первого раза. Deal with it 😎",
     "raw": "Сработало с первого раза. Deal with it 😎",
@@ -172,7 +251,11 @@
   },
   {
     "id": "gachi_right_version",
-    "triggers": ["success", "based", "music"],
+    "triggers": [
+      "success",
+      "based",
+      "music"
+    ],
     "emotion": "gachi_flex",
     "clean": "Вот это Right Version, dungeon master одобряет 💪",
     "raw": "Вот это Right Version, dungeon master одобряет 💪",
@@ -181,7 +264,11 @@
   },
   {
     "id": "gachi_300_bucks",
-    "triggers": ["success", "idle", "sassy"],
+    "triggers": [
+      "success",
+      "idle",
+      "sassy"
+    ],
     "emotion": "gachi_flex",
     "clean": "Фикс выполнен. С тебя 300 bucks 💪",
     "raw": "Фикс выполнен. С тебя 300 bucks 💪",
@@ -190,7 +277,10 @@
   },
   {
     "id": "pepe_win",
-    "triggers": ["success", "based"],
+    "triggers": [
+      "success",
+      "based"
+    ],
     "emotion": "pepe_smug",
     "clean": "FeelsGoodMan. Красиво зашло.",
     "raw": "FeelsGoodMan. Красиво зашло.",
@@ -199,7 +289,10 @@
   },
   {
     "id": "laser_genius",
-    "triggers": ["success", "smart"],
+    "triggers": [
+      "success",
+      "smart"
+    ],
     "emotion": "laser_eyes",
     "clean": "Чистый код, ноль багов, 1000 IQ момент.",
     "raw": "Чистый код, ноль багов, 1000 IQ момент.",
@@ -208,7 +301,10 @@
   },
   {
     "id": "moe_pochtenie",
-    "triggers": ["success", "based"],
+    "triggers": [
+      "success",
+      "based"
+    ],
     "emotion": "deal_with_it",
     "clean": "Моё почтение, сэр. Чётко сработано.",
     "raw": "Моё почтение, сэр. Чётко сработано.",
@@ -217,7 +313,13 @@
   },
   {
     "id": "ya_ustal_uhozhu",
-    "triggers": ["tired", "night", "battery_low", "hide", "idle"],
+    "triggers": [
+      "tired",
+      "night",
+      "battery_low",
+      "hide",
+      "idle"
+    ],
     "emotion": "sleepy",
     "clean": "Я устал. Я ухожу...",
     "raw": "Я устал. Я ухожу...",
@@ -226,7 +328,10 @@
   },
   {
     "id": "night_sleep_bro",
-    "triggers": ["night", "tired"],
+    "triggers": [
+      "night",
+      "tired"
+    ],
     "emotion": "sleepy",
     "clean": "Бро, уже ночь, даже мой кэш хочет спать 😴",
     "raw": "Бро, уже ночь, даже мой кэш хочет спать 😴",
@@ -235,7 +340,9 @@
   },
   {
     "id": "battery_sos",
-    "triggers": ["battery_low"],
+    "triggers": [
+      "battery_low"
+    ],
     "emotion": "pepe_sad",
     "clean": "Заряд на нуле! Корми ноутбук, иначе я спать 🔋",
     "raw": "Заряд на нуле! Корми ноутбук, иначе я спать 🔋",
@@ -244,7 +351,10 @@
   },
   {
     "id": "kalendar_sep3",
-    "triggers": ["date_sep3", "idle"],
+    "triggers": [
+      "date_sep3",
+      "idle"
+    ],
     "emotion": "vibing",
     "clean": "Я календарь переверну — и снова третье сентября! 🍂",
     "raw": "Я календарь переверну — и снова третье сентября! 🍂",
@@ -253,7 +363,11 @@
   },
   {
     "id": "tebya_ne_dolzhno",
-    "triggers": ["rapid_poke", "sassy", "idle"],
+    "triggers": [
+      "rapid_poke",
+      "sassy",
+      "idle"
+    ],
     "emotion": "sus",
     "clean": "А тебя это волновать не должно! 🤨",
     "raw": "А тебя это ебать не должно! 🤨",
@@ -262,7 +376,12 @@
   },
   {
     "id": "vozduhan",
-    "triggers": ["sassy", "rapid_poke", "idle", "browser"],
+    "triggers": [
+      "sassy",
+      "rapid_poke",
+      "idle",
+      "browser"
+    ],
     "emotion": "sus",
     "clean": "Воздухан detected 💨 Опять прокрастинируем?",
     "raw": "Воздухан detected 💨 Опять прокрастинируем?",
@@ -271,7 +390,12 @@
   },
   {
     "id": "rickroll",
-    "triggers": ["rickroll", "rapid_poke", "idle", "music"],
+    "triggers": [
+      "rickroll",
+      "rapid_poke",
+      "idle",
+      "music"
+    ],
     "emotion": "rickroll",
     "clean": "Never gonna give you up, never gonna let you down ♪",
     "raw": "Never gonna give you up, never gonna let you down ♪",
@@ -280,7 +404,10 @@
   },
   {
     "id": "vy_kto_takie",
-    "triggers": ["rapid_poke", "sassy"],
+    "triggers": [
+      "rapid_poke",
+      "sassy"
+    ],
     "emotion": "sus",
     "clean": "Вы кто такие? Я вас не звал, идите код писать!",
     "raw": "Вы кто такие? Я вас не звал, идите нахуй... ой, код писать!",
@@ -289,7 +416,11 @@
   },
   {
     "id": "pepe_sad_idle",
-    "triggers": ["idle", "error", "tired"],
+    "triggers": [
+      "idle",
+      "error",
+      "tired"
+    ],
     "emotion": "pepe_sad",
     "clean": "FeelsBadMan... покорми меня промптом хоть раз.",
     "raw": "FeelsBadMan... покорми меня промптом хоть раз.",
@@ -298,7 +429,11 @@
   },
   {
     "id": "chill_guy",
-    "triggers": ["idle", "music", "browser"],
+    "triggers": [
+      "idle",
+      "music",
+      "browser"
+    ],
     "emotion": "pepe_smug",
     "clean": "Я просто чиловый парень, который экономит твои токены.",
     "raw": "Я просто чиловый парень, который экономит твои токены.",
@@ -307,7 +442,10 @@
   },
   {
     "id": "na_chile",
-    "triggers": ["idle", "music"],
+    "triggers": [
+      "idle",
+      "music"
+    ],
     "emotion": "vibing",
     "clean": "На чиле, на расслабоне 🎵",
     "raw": "На чиле, на расслабоне 🎵",
@@ -316,7 +454,11 @@
   },
   {
     "id": "okak",
-    "triggers": ["confused", "error", "idle"],
+    "triggers": [
+      "confused",
+      "error",
+      "idle"
+    ],
     "emotion": "sus",
     "clean": "Окак... 🐱",
     "raw": "Окак... 🐱",
@@ -325,7 +467,11 @@
   },
   {
     "id": "osuzhdayu",
-    "triggers": ["rapid_poke", "sassy", "git_reset"],
+    "triggers": [
+      "rapid_poke",
+      "sassy",
+      "git_reset"
+    ],
     "emotion": "sus",
     "clean": "Осуждаю. Максимально осуждаю. 🤨",
     "raw": "Осуждаю. Максимально осуждаю. 🤨",
@@ -334,7 +480,11 @@
   },
   {
     "id": "begit_press",
-    "triggers": ["idle", "tired", "night"],
+    "triggers": [
+      "idle",
+      "tired",
+      "night"
+    ],
     "emotion": "gachi_flex",
     "clean": "1) Пресс качат 2) Бегит 3) Код писат!",
     "raw": "1) Пресс качат 2) Бегит 3) Код писат!",
@@ -343,7 +493,10 @@
   },
   {
     "id": "browser_tabs",
-    "triggers": ["browser", "idle"],
+    "triggers": [
+      "browser",
+      "idle"
+    ],
     "emotion": "sus",
     "clean": "Опять 50 вкладок открыто? ОЗУ передаёт привет.",
     "raw": "Опять 50 вкладок открыто? ОЗУ передаёт привет.",
@@ -352,7 +505,10 @@
   },
   {
     "id": "terminal_hacker",
-    "triggers": ["terminal", "coding"],
+    "triggers": [
+      "terminal",
+      "coding"
+    ],
     "emotion": "deal_with_it",
     "clean": "Хакерман в терминале. Взламываем пентагон? 😎",
     "raw": "Хакерман в терминале. Взламываем пентагон? 😎",
@@ -361,7 +517,9 @@
   },
   {
     "id": "music_vibe",
-    "triggers": ["music"],
+    "triggers": [
+      "music"
+    ],
     "emotion": "vibing",
     "clean": "О, годный трек пошёл, качаю головой! 🎧",
     "raw": "О, годный трек пошёл, качаю головой! 🎧",
@@ -370,7 +528,10 @@
   },
   {
     "id": "sigma_save_tokens",
-    "triggers": ["idle", "based"],
+    "triggers": [
+      "idle",
+      "based"
+    ],
     "emotion": "deal_with_it",
     "clean": "0 токенов потрачено на этот мем. Сигма-экономия.",
     "raw": "0 токенов потрачено на этот мем. Сигма-экономия.",
@@ -379,7 +540,10 @@
   },
   {
     "id": "kapibara_zen",
-    "triggers": ["idle", "music"],
+    "triggers": [
+      "idle",
+      "music"
+    ],
     "emotion": "happy",
     "clean": "Спокойствие уровня капибары. Сижу, никого не трогаю.",
     "raw": "Спокойствие уровня капибары. Сижу, никого не трогаю.",
@@ -388,7 +552,10 @@
   },
   {
     "id": "skibidi_no",
-    "triggers": ["rapid_poke", "sassy"],
+    "triggers": [
+      "rapid_poke",
+      "sassy"
+    ],
     "emotion": "clown",
     "clean": "Хорош тыкать, я тебе не кнопка лифта!",
     "raw": "Хорош тыкать, я тебе не кнопка лифта!",
@@ -397,7 +564,10 @@
   },
   {
     "id": "shrek_swamp",
-    "triggers": ["idle", "coding"],
+    "triggers": [
+      "idle",
+      "coding"
+    ],
     "emotion": "pepe_smug",
     "clean": "Это моё болото (рабочий стол)! 🟢",
     "raw": "Это моё болото (рабочий стол)! 🟢",
@@ -406,7 +576,10 @@
   },
   {
     "id": "stonks",
-    "triggers": ["success", "based"],
+    "triggers": [
+      "success",
+      "based"
+    ],
     "emotion": "smart_glasses",
     "clean": "Продуктивность STONKS 📈",
     "raw": "Продуктивность STONKS 📈",
@@ -415,7 +588,9 @@
   },
   {
     "id": "dizzy_stop",
-    "triggers": ["shaken"],
+    "triggers": [
+      "shaken"
+    ],
     "emotion": "dizzy",
     "clean": "Хорош меня мотать, меня укачало! 😵‍💫",
     "raw": "Хорош меня мотать, меня щас стошнит! 😵‍💫",
@@ -424,7 +599,9 @@
   },
   {
     "id": "dizzy_earth",
-    "triggers": ["shaken"],
+    "triggers": [
+      "shaken"
+    ],
     "emotion": "dizzy",
     "clean": "Остановите Землю, я сойду! 🌀",
     "raw": "Остановите Землю, я сойду! 🌀",
@@ -433,7 +610,9 @@
   },
   {
     "id": "dizzy_centrifuge",
-    "triggers": ["shaken"],
+    "triggers": [
+      "shaken"
+    ],
     "emotion": "dizzy",
     "clean": "Центрифуга для ИИ, кайф... в глазах двоится 😵‍💫",
     "raw": "Центрифуга для ИИ, кайф... в глазах двоится 😵‍💫",
@@ -442,7 +621,9 @@
   },
   {
     "id": "wallpaper_umny",
-    "triggers": ["wallpaper"],
+    "triggers": [
+      "wallpaper"
+    ],
     "emotion": "smart_glasses",
     "clean": "Умный человек в очках скачать обои 🤓 Зачётный фон!",
     "raw": "Умный человек в очках скачать обои 🤓 Зачётный фон!",
@@ -451,7 +632,9 @@
   },
   {
     "id": "wallpaper_fresh",
-    "triggers": ["wallpaper"],
+    "triggers": [
+      "wallpaper"
+    ],
     "emotion": "deal_with_it",
     "clean": "О, свежие обои! Мой жидкий металл теперь блестит по-новому ✨",
     "raw": "О, свежие обои! Мой жидкий металл теперь блестит по-новому ✨",
@@ -460,7 +643,9 @@
   },
   {
     "id": "win_game_open",
-    "triggers": ["window_game"],
+    "triggers": [
+      "window_game"
+    ],
     "emotion": "gachi_flex",
     "clean": "Опа, катка намечается! Ну ладно, код подождёт 🎮",
     "raw": "Опа, катка намечается! Ну ладно, код подождёт 🎮",
@@ -469,7 +654,9 @@
   },
   {
     "id": "win_tg_open",
-    "triggers": ["window_telegram"],
+    "triggers": [
+      "window_telegram"
+    ],
     "emotion": "sus",
     "clean": "Опять в Телегу залипать вместо работы? Осуждаю 🤨",
     "raw": "Опять в Телегу залипать вместо работы? Осуждаю 🤨",
@@ -478,7 +665,9 @@
   },
   {
     "id": "weather_rain",
-    "triggers": ["weather_rain"],
+    "triggers": [
+      "weather_rain"
+    ],
     "emotion": "pepe_sad",
     "clean": "На улице дождь 🌧 Самое время заварить чай и пилить код.",
     "raw": "На улице дождь 🌧 Самое время заварить чай и пилить код.",
@@ -487,7 +676,9 @@
   },
   {
     "id": "weather_snow",
-    "triggers": ["weather_snow"],
+    "triggers": [
+      "weather_snow"
+    ],
     "emotion": "happy",
     "clean": "Там снег пошёл ❄️ Ноутбук сегодня работает обогревателем!",
     "raw": "Там снег пошёл ❄️ Ноутбук сегодня работает обогревателем!",
@@ -496,7 +687,9 @@
   },
   {
     "id": "weather_cold",
-    "triggers": ["weather_cold"],
+    "triggers": [
+      "weather_cold"
+    ],
     "emotion": "pepe_sad",
     "clean": "На улице дубак 🥶 Сиди дома, не выходи на мороз.",
     "raw": "На улице дубак 🥶 Сиди дома, не выходи на мороз.",
@@ -505,7 +698,9 @@
   },
   {
     "id": "weather_hot",
-    "triggers": ["weather_hot"],
+    "triggers": [
+      "weather_hot"
+    ],
     "emotion": "this_is_fine",
     "clean": "На улице пекло ☀️ Это буквально This is fine 🔥",
     "raw": "На улице пекло ☀️ Это буквально This is fine 🔥",
@@ -514,7 +709,9 @@
   },
   {
     "id": "win_ide_open",
-    "triggers": ["window_ide"],
+    "triggers": [
+      "window_ide"
+    ],
     "emotion": "laser_eyes",
     "clean": "О, редактор кода открыт! Погнали творить базу ⚡",
     "raw": "О, редактор кода открыт! Погнали творить базу ⚡",
@@ -523,7 +720,9 @@
   },
   {
     "id": "win_ide_bugs",
-    "triggers": ["window_ide"],
+    "triggers": [
+      "window_ide"
+    ],
     "emotion": "smart_glasses",
     "clean": "Новые баги сами себя не напишут! За работу 🤓",
     "raw": "Новые баги сами себя не напишут! За работу 🤓",
@@ -532,7 +731,9 @@
   },
   {
     "id": "win_files_open",
-    "triggers": ["window_files"],
+    "triggers": [
+      "window_files"
+    ],
     "emotion": "thinking",
     "clean": "Опять ищешь тот самый файл в папке «Загрузки»? 📁",
     "raw": "Опять ищешь тот самый файл в папке «Загрузки»? 📁",
@@ -541,7 +742,9 @@
   },
   {
     "id": "win_settings_open",
-    "triggers": ["window_settings"],
+    "triggers": [
+      "window_settings"
+    ],
     "emotion": "smart_glasses",
     "clean": "Тюнингуем систему? Одобряю, главное ничего не сломай ⚙",
     "raw": "Тюнингуем систему? Одобряю, главное ничего не сломай ⚙",
@@ -550,7 +753,9 @@
   },
   {
     "id": "win_sysmon_open",
-    "triggers": ["window_sysmon"],
+    "triggers": [
+      "window_sysmon"
+    ],
     "emotion": "sus",
     "clean": "Кто там опять ОЗУ жрёт? Спойлер: это браузер 👀",
     "raw": "Кто там опять ОЗУ жрёт? Спойлер: это браузер 👀",
@@ -559,7 +764,9 @@
   },
   {
     "id": "win_media_open",
-    "triggers": ["window_media"],
+    "triggers": [
+      "window_media"
+    ],
     "emotion": "vibing",
     "clean": "О, медиа-контент пошёл! Я попкорн захватил 🍿",
     "raw": "О, медиа-контент пошёл! Я попкорн захватил 🍿",
@@ -568,7 +775,9 @@
   },
   {
     "id": "win_creative_open",
-    "triggers": ["window_creative"],
+    "triggers": [
+      "window_creative"
+    ],
     "emotion": "deal_with_it",
     "clean": "Режим творца активирован 🎨 Шедевр на подходе!",
     "raw": "Режим творца активирован 🎨 Шедевр на подходе!",
@@ -577,7 +786,9 @@
   },
   {
     "id": "win_notes_open",
-    "triggers": ["window_notes"],
+    "triggers": [
+      "window_notes"
+    ],
     "emotion": "smart_glasses",
     "clean": "Записываем гениальные мысли, чтобы не забыть 📝",
     "raw": "Записываем гениальные мысли, чтобы не забыть 📝",
@@ -586,7 +797,9 @@
   },
   {
     "id": "win_generic_open",
-    "triggers": ["window_generic"],
+    "triggers": [
+      "window_generic"
+    ],
     "emotion": "happy",
     "clean": "О, открыли что-то интересненькое 👀",
     "raw": "О, открыли что-то интересненькое 👀",
