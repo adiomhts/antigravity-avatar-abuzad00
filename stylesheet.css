@@ -1,0 +1,173 @@
+/* Antigravity Desktop Avatar — GNOME Shell 48 + Liquid Glass Stylesheet */
+
+.ag-avatar-panel-box {
+    spacing: 5px;
+    padding: 0 4px;
+}
+
+.ag-avatar-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    background-color: #6b7280;
+    margin-top: 1px;
+}
+
+.ag-avatar-status-dot.online {
+    background-color: #34d399;
+}
+
+.ag-avatar-status-dot.listening {
+    background-color: #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+}
+
+.ag-avatar-status-dot.thinking {
+    background-color: #60a5fa;
+}
+
+.ag-avatar-status-dot.permission {
+    background-color: #f59e0b;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.85);
+}
+
+/* Thought & Meme Bubble */
+.ag-bubble-container {
+    background-color: rgba(20, 22, 30, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 16px;
+    padding: 10px 14px;
+    max-width: 320px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+/* When Blur My Shell Liquid Glass backdrop is attached, keep surface translucent so refraction shines through */
+.ag-bubble-container.ag-glass-active,
+.ag-quick-popup.ag-glass-active {
+    background-color: rgba(18, 22, 32, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.ag-bubble-container.meme-mode {
+    border-color: rgba(251, 191, 36, 0.58);
+}
+
+.ag-bubble-container.permission-mode {
+    border-color: rgba(245, 158, 11, 0.78);
+}
+
+.ag-bubble-header {
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(147, 197, 253, 0.96);
+    margin-bottom: 4px;
+}
+
+.ag-bubble-header.permission {
+    color: #fbbf24;
+}
+
+.ag-bubble-header.meme {
+    color: #f472b6;
+}
+
+.ag-bubble-text {
+    font-size: 13px;
+    line-height: 1.35;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.ag-bubble-subtext {
+    font-size: 11px;
+    color: rgba(229, 231, 235, 0.82);
+    margin-top: 4px;
+    font-family: monospace;
+}
+
+.ag-bubble-sticker {
+    border-radius: 10px;
+    margin-bottom: 6px;
+}
+
+.ag-bubble-actions {
+    spacing: 6px;
+    margin-top: 8px;
+}
+
+.ag-bubble-btn {
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+}
+
+.ag-bubble-btn:hover {
+    background-color: rgba(255, 255, 255, 0.26);
+}
+
+.ag-bubble-btn.allow {
+    background-color: rgba(16, 185, 129, 0.85);
+    border-color: rgba(52, 211, 153, 0.9);
+}
+
+.ag-bubble-btn.allow:hover {
+    background-color: rgba(5, 150, 105, 0.95);
+}
+
+.ag-bubble-btn.deny {
+    background-color: rgba(239, 68, 68, 0.85);
+    border-color: rgba(248, 113, 113, 0.9);
+}
+
+.ag-bubble-btn.deny:hover {
+    background-color: rgba(220, 38, 38, 0.95);
+}
+
+/* Quick Input & Session Picker Popup */
+.ag-quick-popup {
+    background-color: rgba(18, 20, 28, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 16px;
+    padding: 12px;
+    min-width: 290px;
+    max-width: 350px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    spacing: 8px;
+}
+
+.ag-quick-entry {
+    background-color: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    padding: 7px 10px;
+    color: #ffffff;
+    font-size: 13px;
+    caret-color: #60a5fa;
+}
+
+.ag-quick-entry:focus {
+    border-color: #60a5fa;
+}
+
+.ag-quick-session-btn {
+    border-radius: 9px;
+    padding: 6px 8px;
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #f3f4f6;
+    font-size: 12px;
+    text-align: left;
+}
+
+.ag-quick-session-btn:hover {
+    background-color: rgba(96, 165, 250, 0.28);
+}
+
+.ag-drop-highlight {
+    border: 2px dashed #60a5fa;
+    border-radius: 20px;
+    background-color: rgba(96, 165, 250, 0.14);
+}

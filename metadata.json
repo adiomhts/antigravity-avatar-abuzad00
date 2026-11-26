@@ -1,0 +1,14 @@
+{
+  "uuid": "antigravity-avatar@abuzad00",
+  "name": "Antigravity Desktop Avatar",
+  "description": "Floating AI companion mascot for Antigravity with cartoon meme reactions, voice I/O, zero-token hooks, interactive permission bubbles, and desktop pointing.",
+  "version": 1,
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.antigravity-avatar"
+}

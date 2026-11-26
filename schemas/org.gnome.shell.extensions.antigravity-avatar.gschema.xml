@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="antigravity-avatar">
+  <schema id="org.gnome.shell.extensions.antigravity-avatar" path="/org/gnome/shell/extensions/antigravity-avatar/">
+
+    <!-- 1. Behavior & Display -->
+    <key name="avatar-visible" type="b">
+      <default>false</default>
+      <summary>Avatar currently visible on screen</summary>
+    </key>
+    <key name="avatar-size" type="i">
+      <default>88</default>
+      <range min="48" max="180"/>
+      <summary>Avatar height in pixels</summary>
+    </key>
+    <key name="avatar-opacity" type="d">
+      <default>0.68</default>
+      <range min="0.10" max="1.0"/>
+      <summary>Avatar color glaze opacity inside liquid metal shader</summary>
+    </key>
+    <key name="liquid-metal-avatar" type="b">
+      <default>true</default>
+      <summary>Enable shape-masked liquid metal &amp; Blur My Shell glass shader on avatar</summary>
+    </key>
+    <key name="avatar-color-theme" type="s">
+      <default>'antigravity'</default>
+      <summary>Avatar color theme: antigravity, chrome, cyber, emerald, sunset</summary>
+    </key>
+    <key name="avatar-blur-radius" type="i">
+      <default>12</default>
+      <range min="0" max="40"/>
+      <summary>Backdrop blur radius behind avatar liquid metal</summary>
+    </key>
+    <key name="avatar-metal-strength" type="d">
+      <default>1.0</default>
+      <range min="0.0" max="2.0"/>
+      <summary>Liquid metal refraction and chrome specular intensity</summary>
+    </key>
+    <key name="avatar-rim-glow" type="d">
+      <default>0.65</default>
+      <range min="0.0" max="1.5"/>
+      <summary>Outline rim highlight intensity on avatar silhouette</summary>
+    </key>
+
+    <!-- Popup Liquid Glass Appearance -->
+    <key name="liquid-glass-popups" type="b">
+      <default>true</default>
+      <summary>Enable Blur My Shell Liquid Glass refraction on avatar popups and bubbles</summary>
+    </key>
+    <key name="popup-blur-radius" type="i">
+      <default>16</default>
+      <range min="0" max="48"/>
+      <summary>Liquid Glass blur radius on popups</summary>
+    </key>
+    <key name="popup-refraction" type="d">
+      <default>0.68</default>
+      <range min="0.0" max="1.5"/>
+      <summary>Liquid Glass refraction strength on popups</summary>
+    </key>
+    <key name="popup-bg-opacity" type="d">
+      <default>0.26</default>
+      <range min="0.0" max="0.95"/>
+      <summary>Popup tint background opacity</summary>
+    </key>
+    <key name="popup-tint-style" type="s">
+      <default>'dark'</default>
+      <summary>Popup glass tint style: dark, light, midnight, purple, clear</summary>
+    </key>
+    <key name="popup-border-radius" type="i">
+      <default>18</default>
+      <range min="4" max="32"/>
+      <summary>Popup corner radius in pixels</summary>
+    </key>
+    <key name="popup-border-width" type="i">
+      <default>1</default>
+      <range min="0" max="4"/>
+      <summary>Popup border outline thickness in pixels</summary>
+    </key>
+    <key name="popup-border-opacity" type="d">
+      <default>0.32</default>
+      <range min="0.0" max="1.0"/>
+      <summary>Popup border outline opacity</summary>
+    </key>
+
+    <key name="always-on-top" type="b">
+      <default>true</default>
+      <summary>Keep avatar above all windows</summary>
+    </key>
+    <key name="show-in-fullscreen" type="b">
+      <default>false</default>
+      <summary>Allow avatar above fullscreen windows</summary>
+    </key>
+    <key name="enable-window-perch" type="b">
+      <default>true</default>
+      <summary>Allow avatar to perch on top of active window frame</summary>
+    </key>
+    <key name="enable-edge-peek" type="b">
+      <default>true</default>
+      <summary>Allow avatar to hide behind screen edge and peek out</summary>
+    </key>
+    <key name="enable-autonomous-motion" type="b">
+      <default>true</default>
+      <summary>Allow autonomous floating, breathing, and wandering</summary>
+    </key>
+    <key name="enable-mpris-vibe" type="b">
+      <default>true</default>
+      <summary>Bob head in rhythm when music is playing via MPRIS</summary>
+    </key>
+    <key name="enable-night-mode" type="b">
+      <default>true</default>
+      <summary>Show sleepy reactions late at night</summary>
+    </key>
+    <key name="avatar-pos-x" type="i">
+      <default>-1</default>
+      <summary>Saved X position (-1 means auto)</summary>
+    </key>
+    <key name="avatar-pos-y" type="i">
+      <default>-1</default>
+      <summary>Saved Y position (-1 means auto)</summary>
+    </key>
+    <key name="voice-use-right-ctrl-alt-space" type="b">
+      <default>true</default>
+      <summary>Trigger voice input on Right Ctrl + Right Alt + Space</summary>
+    </key>
+    <key name="hotkey-voice" type="as">
+      <default>['&lt;Control&gt;&lt;Alt&gt;space']</default>
+      <summary>Fallback standard hotkey for voice input</summary>
+    </key>
+    <key name="hotkey-toggle" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;a']</default>
+      <summary>Hotkey to show or hide avatar</summary>
+    </key>
+
+    <!-- 2. AI & Token Economy -->
+    <key name="ai-provider" type="s">
+      <default>'gemini-api'</default>
+      <summary>AI backend: gemini-api, openai-compat, agy-cli</summary>
+    </key>
+    <key name="api-key" type="s">
+      <default>''</default>
+      <summary>API key for direct Gemini Flash-Lite or compatible endpoint</summary>
+    </key>
+    <key name="api-base-url" type="s">
+      <default>''</default>
+      <summary>Optional custom OpenAI-compatible base URL</summary>
+    </key>
+    <key name="ai-model" type="s">
+      <default>'gemini-2.5-flash-lite'</default>
+      <summary>Lightweight model name</summary>
+    </key>
+    <key name="max-output-tokens" type="i">
+      <default>90</default>
+      <range min="32" max="300"/>
+      <summary>Hard output token cap per avatar reply</summary>
+    </key>
+    <key name="enable-local-router" type="b">
+      <default>true</default>
+      <summary>Handle common commands locally for 0 tokens</summary>
+    </key>
+    <key name="allow-agy-commands" type="b">
+      <default>true</default>
+      <summary>Allow delegating file &amp; shell tasks from avatar voice/text to agy CLI</summary>
+    </key>
+    <key name="history-window" type="i">
+      <default>4</default>
+      <range min="2" max="12"/>
+      <summary>Recent messages sent alongside compact rolling summary</summary>
+    </key>
+    <key name="bubble-max-chars" type="i">
+      <default>140</default>
+      <range min="60" max="320"/>
+      <summary>Maximum characters shown in compact thought bubble</summary>
+    </key>
+
+    <!-- 3. Speech (STT / TTS) & Compute (CPU / GPU / Auto) -->
+    <key name="compute-device" type="s">
+      <default>'auto'</default>
+      <summary>Compute device for STT, local TTS and 0-token local tasks: cpu, gpu, auto</summary>
+    </key>
+    <key name="stt-model" type="s">
+      <default>'base'</default>
+      <summary>faster-whisper model size: tiny, base, small, medium</summary>
+    </key>
+    <key name="stt-language" type="s">
+      <default>'ru'</default>
+      <summary>Primary STT language code (ru, en, auto)</summary>
+    </key>
+    <key name="stt-unload-minutes" type="i">
+      <default>5</default>
+      <range min="0" max="60"/>
+      <summary>Unload Whisper model from RAM/VRAM after idle minutes (0 = never)</summary>
+    </key>
+    <key name="tts-engine" type="s">
+      <default>'edge-tts'</default>
+      <summary>TTS engine: edge-tts, piper, spd-say</summary>
+    </key>
+    <key name="tts-voice" type="s">
+      <default>'ru-RU-DmitryNeural'</default>
+      <summary>TTS voice identifier</summary>
+    </key>
+    <key name="tts-rate" type="d">
+      <default>1.05</default>
+      <range min="0.6" max="1.8"/>
+      <summary>TTS speech rate multiplier</summary>
+    </key>
+    <key name="tts-mode" type="s">
+      <default>'voice-only'</default>
+      <summary>When to speak aloud: always, voice-only, off</summary>
+    </key>
+    <key name="tts-volume" type="d">
+      <default>0.85</default>
+      <range min="0.0" max="1.0"/>
+      <summary>TTS output volume</summary>
+    </key>
+
+    <!-- 4. Memes & Personality -->
+    <key name="personality-preset" type="s">
+      <default>'meme-bro'</default>
+      <summary>Personality preset: friendly, meme-bro, sarcastic-senior, custom</summary>
+    </key>
+    <key name="custom-system-prompt" type="s">
+      <default>''</default>
+      <summary>Custom compact system prompt override</summary>
+    </key>
+    <key name="meme-profanity-mode" type="s">
+      <default>'clean'</default>
+      <summary>Meme text filter: clean (adapted) or raw (classic 18+)</summary>
+    </key>
+    <key name="memes-enabled" type="b">
+      <default>true</default>
+      <summary>Enable 0-token context and idle meme reactions</summary>
+    </key>
+    <key name="memes-in-fullscreen" type="b">
+      <default>false</default>
+      <summary>Allow meme reactions while a fullscreen app or game is active</summary>
+    </key>
+    <key name="memes-on-errors" type="b">
+      <default>true</default>
+      <summary>Trigger memes on tool/build errors</summary>
+    </key>
+    <key name="memes-on-wait" type="b">
+      <default>true</default>
+      <summary>Trigger Zhdun/waiting memes on long operations</summary>
+    </key>
+    <key name="memes-on-success" type="b">
+      <default>true</default>
+      <summary>Trigger victory/based memes on task completion</summary>
+    </key>
+    <key name="memes-on-wallpaper" type="b">
+      <default>true</default>
+      <summary>React when desktop wallpaper changes</summary>
+    </key>
+    <key name="memes-on-window-open" type="b">
+      <default>true</default>
+      <summary>React contextually when new app windows open</summary>
+    </key>
+    <key name="memes-on-weather" type="b">
+      <default>true</default>
+      <summary>React to local weather conditions (0 tokens, hourly check)</summary>
+    </key>
+    <key name="weather-city" type="s">
+      <default>''</default>
+      <summary>Optional city name for weather reactions (empty = auto by IP)</summary>
+    </key>
+    <key name="memes-idle-enabled" type="b">
+      <default>true</default>
+      <summary>Allow random contextual memes during desktop idle</summary>
+    </key>
+    <key name="memes-idle-interval-min" type="i">
+      <default>12</default>
+      <range min="2" max="120"/>
+      <summary>Average minutes between idle meme reactions</summary>
+    </key>
+    <key name="memes-sfx-enabled" type="b">
+      <default>true</default>
+      <summary>Play short sound effects for meme reactions</summary>
+    </key>
+    <key name="memes-sfx-volume" type="d">
+      <default>0.6</default>
+      <range min="0.0" max="1.0"/>
+      <summary>Meme SFX playback volume</summary>
+    </key>
+
+    <!-- 5. Memory & Interactive Permissions -->
+    <key name="permission-bubble-mode" type="s">
+      <default>'risky'</default>
+      <summary>Permission hook mode: off, notify-only, risky, all</summary>
+    </key>
+    <key name="permission-timeout-sec" type="i">
+      <default>25</default>
+      <range min="5" max="90"/>
+      <summary>Seconds before falling back to standard Antigravity UI prompt</summary>
+    </key>
+    <key name="memory-auto-extract" type="b">
+      <default>true</default>
+      <summary>Automatically remember concise user facts</summary>
+    </key>
+    <key name="preferred-agy-surface" type="s">
+      <default>'app'</default>
+      <summary>Default Antigravity surface to focus/open: app, ide, cli</summary>
+    </key>
+
+  </schema>
+</schemalist>
