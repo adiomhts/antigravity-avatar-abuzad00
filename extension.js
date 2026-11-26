@@ -210,6 +210,7 @@ export default class AntigravityAvatarExtension extends Extension {
             onSubmitText: text => this.submitText(text),
             onVoiceClick: () => this.triggerVoice(),
             onTriggerRandomMeme: () => this.triggerRandomMeme(),
+            onOpenDropzone: () => this._dbus?.emitDesktopEvent('open_dropzone', {}),
             onResumeSession: (id, source) => this._dbus?.emitResumeSessionRequested(id, source),
         });
 

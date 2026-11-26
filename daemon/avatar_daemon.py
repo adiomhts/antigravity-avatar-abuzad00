@@ -787,6 +787,10 @@ class AvatarDaemon:
             elif evt == "window_opened":
                 m = self.memes.on_window_opened(payload, cfg)
                 self._trigger_meme_obj(m, cfg)
+            elif evt == "open_dropzone":
+                dz = SCRIPT_DIR / "drop_zone.py"
+                if dz.exists():
+                    subprocess.Popen(["/usr/bin/python3", str(dz)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             elif evt == "manual_meme":
                 m = self.memes.pick_meme("idle", cfg["meme_profanity_mode"], force=True)
                 self._trigger_meme_obj(m, cfg)
@@ -887,6 +891,38 @@ class AvatarDaemon:
                 "recent_sessions": self.memory.list_recent_sessions(6),
                 "token_stats": self.memory.get_today_stats(),
             }
+
+        if op == "drop_payload":
+            paths = req.get("paths") or []
+            drop_text = (req.get("text") or "").strip()
+            if paths:
+                p = Path(paths[0])
+                if p.exists() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+                    self._dbus_call("SetStatus", "(s)", ("thinking",))
+                    reply = await asyncio.to_thread(
+                        self.llm.chat,
+                        f"Пользователь перетащил картинку {p.name}. Коротко прокомментируй или помоги с тем, что на ней.",
+                        cfg,
+                        "",
+                        p,
+                    )
+                    self._dbus_call("SetStatus", "(s)", ("online",))
+                    say_t = reply.get("say") or "Классная картинка!"
+                    self._dbus_call("Say", "(ssi)", (say_t, reply.get("emotion") or "smart_glasses", 7500))
+                    await self._speak_if_allowed(say_t, from_voice=False)
+                    return {"ok": True}
+                if p.exists():
+                    try:
+                        snippet = p.read_text(encoding="utf-8", errors="ignore")[:1200]
+                    except Exception:
+                        snippet = ""
+                    prompt = f"Пользователь перетащил файл {p.name}. Содержимое (начало):\n{snippet}\nКратко скажи что это и чем помочь."
+                    await self._handle_user_input(prompt, from_voice=False)
+                    return {"ok": True}
+            if drop_text:
+                await self._handle_user_input(f"Глянь вот это: {drop_text[:500]}", from_voice=False)
+                return {"ok": True}
+            return {"ok": False}
 
         if op == "desktop_control":
             sub = req.get("action", "")

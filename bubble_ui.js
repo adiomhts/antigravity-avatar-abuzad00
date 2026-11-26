@@ -210,12 +210,18 @@ export class BubbleUI {
             this.hideQuickPopup();
             this._cb.onTriggerRandomMeme?.();
         });
+        const dropBtn = new St.Button({ style_class: 'ag-bubble-btn', label: '📥 Файл' });
+        dropBtn.connect('clicked', () => {
+            this.hideQuickPopup();
+            this._cb.onOpenDropzone?.();
+        });
         const closeBtn = new St.Button({ style_class: 'ag-bubble-btn', label: '✕' });
         closeBtn.connect('clicked', () => this.hideQuickPopup());
 
         row.add_child(voiceBtn);
         row.add_child(resumeBtn);
         row.add_child(memeBtn);
+        row.add_child(dropBtn);
         row.add_child(closeBtn);
         this._quickPopup.add_child(row);
 

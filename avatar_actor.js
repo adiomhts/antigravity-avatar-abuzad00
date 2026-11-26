@@ -263,12 +263,20 @@ export class AvatarActor {
             return Clutter.EVENT_PROPAGATE;
         });
 
+        this.actor.connect('leave-event', () => {
+            this.actor.remove_style_class_name('ag-drop-highlight');
+            return Clutter.EVENT_PROPAGATE;
+        });
+
         this.actor._delegate = {
             handleDragOver: () => {
                 if (Main.overview.visible)
                     return 0;
                 this.actor.add_style_class_name('ag-drop-highlight');
                 return 2;
+            },
+            handleDragLeave: () => {
+                this.actor.remove_style_class_name('ag-drop-highlight');
             },
             acceptDrop: (source) => {
                 this.actor.remove_style_class_name('ag-drop-highlight');
