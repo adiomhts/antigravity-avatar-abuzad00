@@ -473,6 +473,24 @@ class AvatarDaemon:
                 elif act == "lock_screen":
                     msg = lock_screen()
                     self._dbus_call("Say", "(ssi)", (msg, "neutral", 2000))
+                elif act == "power_action":
+                    mode = routed["mode"]
+                    labels = {"poweroff": "Выключить компьютер?", "reboot": "Перезагрузить компьютер?", "suspend": "Перевести в спящий режим?"}
+                    req_id = str(uuid.uuid4())[:8]
+                    fut = self.loop.create_future()
+                    self._pending_permissions[req_id] = fut
+                    self._dbus_call("AskPermission", "(sssi)", (req_id, labels.get(mode, mode), f"systemctl {mode}", 20))
+                    try:
+                        decision = await asyncio.wait_for(fut, timeout=22.0)
+                    except asyncio.TimeoutError:
+                        self._pending_permissions.pop(req_id, None)
+                        decision = "deny"
+                    if decision == "allow":
+                        self._dbus_call("Say", "(ssi)", ("Выполняю! До связи 👋", "sleepy", 2500))
+                        await asyncio.sleep(0.8)
+                        subprocess.Popen(["systemctl", mode], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    else:
+                        self._dbus_call("Say", "(ssi)", ("Отменено!", "happy", 2500))
                 elif act == "open_folder":
                     msg = open_folder(routed["target"])
                     self._dbus_call("Say", "(ssi)", (msg, "happy", 3500))

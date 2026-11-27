@@ -36,6 +36,9 @@ class LocalIntentRouter:
     AUDIO_SWITCH_RE = re.compile(r"(?:переключи звук|переключи аудио|вывод звука)\s*(?:на\s+)?(.*)", re.I)
     SCREENSHOT_RE = re.compile(r"^(?:сделай скриншот|скриншот|скринь экран|take screenshot)$", re.I)
     LOCK_RE = re.compile(r"^(?:заблокируй экран|заблокируй ноут|лок скрин|lock screen)$", re.I)
+    POWEROFF_RE = re.compile(r"^(?:выключи комп|выключи компьютер|выключи ноутбук|выключи ноут|shutdown|poweroff)$", re.I)
+    REBOOT_RE = re.compile(r"^(?:перезагрузи комп|перезагрузи компьютер|перезагрузи ноут|reboot|restart pc)$", re.I)
+    SUSPEND_RE = re.compile(r"^(?:спящий режим|усыпи комп|усыпи ноут|сон|suspend|sleep pc)$", re.I)
     FOLDER_RE = re.compile(r"^(?:открой)\s+(?:папку\s+)?(загруз\w*|последн\w*\s+скачан\w*.*|документ\w*|картинк\w*|скриншот\w*)$", re.I)
     MUSIC_PLAY_RE = re.compile(r"(включи музыку|поставь музыку|продолжи музыку|играй музыку|play music)", re.I)
     MUSIC_PAUSE_RE = re.compile(r"(пауза|поставь на паузу|выключи музыку|останови музыку|стоп музыка|pause music)", re.I)
@@ -164,6 +167,12 @@ class LocalIntentRouter:
             return {"action": "take_screenshot"}
         if self.LOCK_RE.match(clean):
             return {"action": "lock_screen"}
+        if self.POWEROFF_RE.match(clean):
+            return {"action": "power_action", "mode": "poweroff"}
+        if self.REBOOT_RE.match(clean):
+            return {"action": "power_action", "mode": "reboot"}
+        if self.SUSPEND_RE.match(clean):
+            return {"action": "power_action", "mode": "suspend"}
         m_fld = self.FOLDER_RE.match(clean)
         if m_fld:
             return {"action": "open_folder", "target": m_fld.group(1).strip()}
